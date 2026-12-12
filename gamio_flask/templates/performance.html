@@ -11,12 +11,12 @@
 <div class="card dashboard-card">
   <div class="dash-head" style="margin-bottom: 20px;">
     <div class="dash-head-left">
-      <h1 class="dash-title" style="margin: 0; font-size: 22px; font-weight: 800; color: #111827;">Performance Tracker</h1>
+      <h1 class="dash-title" style="margin: 0; font-size: 24px; font-weight: 800; color:var(--text);">Performance Tracker</h1>
     </div>
   </div>
 
   <form method="get" id="performanceClassForm" style="margin-bottom: 24px;">
-    <select id="classSelect" name="class" class="dash-select" style="max-width: 250px; font-weight: 700; font-size: 13.5px;" onchange="this.form.submit()">
+    <select id="classSelect" name="class" class="dash-select" style="max-width: 250px; font-weight: 700; font-size: 15.5px;" onchange="this.form.submit()">
       {% for c in classes %}
         <option value="{{ c.id }}" {% if current_class and c.id == current_class.id %}selected{% endif %}>{{ c.display_name }} ({{ c.student_count }})</option>
       {% else %}

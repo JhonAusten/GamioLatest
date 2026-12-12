@@ -100,7 +100,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <div class="muted" style="padding: 16px 4px; font-size: 13.5px;">Add students to start tracking points.</div>
+      <div class="muted" style="padding: 16px 4px; font-size: 15.5px;">Add students to start tracking points.</div>
       {% endif %}
     </div>
 
@@ -111,7 +111,7 @@
         {% for s in great_students %}
         <div class="perf-row"><span>{{ s.name }}</span><span>{{ s.average_score }}% avg</span></div>
         {% else %}
-        <div class="perf-row"><span style="color:#1E4E35; opacity:0.8; font-size:13px;">No data yet</span></div>
+        <div class="perf-row"><span style="color:#1E4E35; opacity:0.8; font-size:15px;">No data yet</span></div>
         {% endfor %}
       </div>
       <div class="perf-block support">
@@ -119,7 +119,7 @@
         {% for s in support_students %}
         <div class="perf-row"><span>{{ s.name }}</span><span>{{ s.average_score }}% avg</span></div>
         {% else %}
-        <div class="perf-row"><span style="color:#6B1717; opacity:0.8; font-size:13px;">No data yet</span></div>
+        <div class="perf-row"><span style="color:#6B1717; opacity:0.8; font-size:15px;">No data yet</span></div>
         {% endfor %}
       </div>
     </div>

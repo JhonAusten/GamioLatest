@@ -1,0 +1,199 @@
+"""Camera bridge: reads two webcams, finds answer cards in four fixed zones
+(C1_L, C1_R, C2_L, C2_R) and sends JSON datagrams to Godot over UDP.
+
+    python camera_bridge.py                 normal use (Godot launches this for you)
+    python camera_bridge.py --preview       also show what each camera sees
+    python camera_bridge.py --list-cameras  find working device indexes
+    python camera_bridge.py --simulate      no cameras: send fake answers (for testing)
+
+Messages (one JSON object per UDP packet):
+    {"type": "answer", "camera_id": 1, "zone_id": "C1_L", "answer": "A",
+     "confidence": 0.91, "timestamp": 1793850000.0}
+    {"type": "status", "simulate": false, "cameras": {"1": true, "2": false}}   (about once a second)
+
+The bridge reports physical zones only. Godot decides which student is in which zone.
+"""
+import argparse
+import json
+import os
+import random
+import socket
+import sys
+import time
+
+from tracker import ZoneTracker
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ZONE_IDS = ["C1_L", "C1_R", "C2_L", "C2_R"]
+
+
+def load_config(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def parent_alive(pid):
+    """True while the Godot process that launched us is still running."""
+    if pid <= 0:
+        return True
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not handle:
+                return False
+            code = ctypes.c_ulong()
+            kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+            kernel32.CloseHandle(handle)
+            return code.value == 259  # STILL_ACTIVE
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def crop_zone(frame, coordinates):
+    height, width = frame.shape[:2]
+    left, top, right, bottom = coordinates
+    return frame[int(top * height):int(bottom * height), int(left * width):int(right * width)]
+
+
+class Sender:
+    def __init__(self, host, port):
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.addr = (host, port)
+
+    def send(self, payload):
+        try:
+            self.sock.sendto(json.dumps(payload).encode("utf-8"), self.addr)
+        except OSError:
+            pass  # Godot not listening yet; just keep going
+
+
+def list_cameras():
+    import cv2
+    backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
+    for index in range(6):
+        cap = cv2.VideoCapture(index, backend)
+        ok = cap.isOpened() and cap.read()[0]
+        print(f"device_index {index}: {'WORKS' if ok else 'not available'}")
+        cap.release()
+
+
+def run_simulation(sender, parent_pid):
+    print("Simulated camera bridge running (no real cameras).")
+    last_status = 0.0
+    while parent_alive(parent_pid):
+        now = time.time()
+        if now - last_status >= 1.0:
+            sender.send({"type": "status", "simulate": True, "cameras": {"1": True, "2": True}})
+            last_status = now
+        zone = random.choice(ZONE_IDS)
+        sender.send({
+            "type": "answer", "camera_id": 1 if zone.startswith("C1") else 2, "zone_id": zone,
+            "answer": random.choice("ABCD"), "confidence": 0.9, "timestamp": now,
+        })
+        time.sleep(0.15)
+
+
+def run_cameras(config, sender, parent_pid, preview):
+    import cv2
+    from detector import detect_card
+
+    backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
+    stable = int(config.get("stable_frames", 8))
+    absent = int(config.get("absent_frames", 5))
+
+    captures = {}
+    for cam in config["cameras"]:
+        cap = cv2.VideoCapture(cam["device_index"], backend)
+        if cap.isOpened():
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            captures[cam["camera_id"]] = cap
+            print(f"Camera {cam['camera_id']} opened (device {cam['device_index']}).")
+        else:
+            print(f"WARNING: camera {cam['camera_id']} (device {cam['device_index']}) could not be opened.")
+
+    trackers = {}
+    for cam in config["cameras"]:
+        for side in cam["zones"]:
+            zone_id = f"C{cam['camera_id']}_{side[0].upper()}"
+            trackers[zone_id] = ZoneTracker(stable, absent)
+
+    camera_ok = {cam["camera_id"]: cam["camera_id"] in captures for cam in config["cameras"]}
+    last_status = 0.0
+    print("Camera bridge running.")
+
+    try:
+        while True:
+            now = time.time()
+            if now - last_status >= 1.0:
+                if not parent_alive(parent_pid):
+                    break
+                sender.send({"type": "status", "simulate": False,
+                             "cameras": {str(k): v for k, v in camera_ok.items()}})
+                last_status = now
+
+            for cam in config["cameras"]:
+                camera_id = cam["camera_id"]
+                cap = captures.get(camera_id)
+                if cap is None:
+                    continue
+                success, frame = cap.read()
+                camera_ok[camera_id] = bool(success)
+                if not success:
+                    continue
+
+                for side, coordinates in cam["zones"].items():
+                    zone_id = f"C{camera_id}_{side[0].upper()}"
+                    roi = crop_zone(frame, coordinates)
+                    answer, quality, box = detect_card(roi)
+                    result = trackers[zone_id].update(answer, quality)
+                    if result is not None:
+                        sender.send({"type": "answer", "camera_id": camera_id, "zone_id": zone_id,
+                                     "answer": result[0], "confidence": result[1], "timestamp": time.time()})
+                    if preview:
+                        h, w = frame.shape[:2]
+                        l, t, r, b = coordinates
+                        cv2.rectangle(frame, (int(l * w), int(t * h)), (int(r * w) - 1, int(b * h) - 1), (255, 255, 255), 2)
+                        label = f"{zone_id}: {answer or '-'} ({trackers[zone_id].state})"
+                        cv2.putText(frame, label, (int(l * w) + 6, int(t * h) + 22),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+                if preview:
+                    cv2.imshow(f"Camera {camera_id}", frame)
+
+            if preview and (cv2.waitKey(1) & 0xFF) == ord("q"):
+                break
+            time.sleep(0.005)
+    finally:
+        for cap in captures.values():
+            cap.release()
+        if preview:
+            cv2.destroyAllWindows()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default=os.path.join(HERE, "camera_config.json"))
+    parser.add_argument("--simulate", action="store_true")
+    parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--list-cameras", action="store_true")
+    parser.add_argument("--parent-pid", type=int, default=0, help="exit when this process (Godot) ends")
+    args = parser.parse_args()
+
+    if args.list_cameras:
+        list_cameras()
+        return
+
+    config = load_config(args.config)
+    sender = Sender(config.get("udp_host", "127.0.0.1"), int(config.get("udp_port", 9999)))
+    if args.simulate:
+        run_simulation(sender, args.parent_pid)
+    else:
+        run_cameras(config, sender, args.parent_pid, args.preview)
+
+
+if __name__ == "__main__":
+    main()

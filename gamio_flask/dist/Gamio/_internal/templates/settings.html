@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Settings — Gamio{% endblock %}
+{% block body_class %}home-body{% endblock %}
+{% block app_class %}home-app{% endblock %}
+{% block shell_class %}home-shell{% endblock %}
+{% block content %}
+<div class="topbar standalone">
+  {% with active="settings" %}{% include "partials/app_header.html" %}{% endwith %}
+</div>
+
+<div class="card dashboard-card">
+  <div class="dash-head" style="margin-bottom:18px;">
+    <div class="dash-head-left">
+      <h1 class="dash-title">Settings</h1>
+      <div class="dash-subtitle">Connect the AI that writes quizzes and the email that sends sign-up codes. Both are optional.</div>
+    </div>
+  </div>
+
+  <form method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="card sub-card">
+      <h3 style="margin:0 0 4px 0;">AI quiz maker (Google Gemini)
+        <span class="settings-status {{ 'on' if ai_ready else 'off' }}">{{ 'Connected' if ai_ready else 'Not set' }}</span></h3>
+      <div class="settings-hint" style="margin-top:0; margin-bottom:14px;">
+        Without it, uploads get 4 sample questions instead of questions from your lesson.
+        Get a free key at <b>aistudio.google.com/apikey</b>, then paste it here.
+      </div>
+      <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="gemini_api_key">API key</label>
+      <input class="dash-input" id="gemini_api_key" name="gemini_api_key" type="password"
+             placeholder="{{ 'A key is saved. Paste a new one to replace it.' if ai_ready else 'Paste your key here' }}">
+      {% if ai_ready %}
+      <label class="settings-hint" style="display:block;"><input type="checkbox" name="clear_gemini" value="1"> Remove the saved key</label>
+      {% endif %}
+    </div>
+
+    <div class="card sub-card">
+      <h3 style="margin:0 0 4px 0;">Email for sign-up codes (Gmail)
+        <span class="settings-status {{ 'on' if email_ready else 'off' }}">{{ 'Connected' if email_ready else 'Not set' }}</span></h3>
+      <div class="settings-hint" style="margin-top:0; margin-bottom:14px;">
+        {% if email_ready %}
+          Codes are sent by email. They are not shown on screen.
+        {% else %}
+          Without email, the sign-up code is shown on the screen instead, which is fine on a single computer.
+        {% endif %}
+        Gmail needs an <b>App Password</b>, not your normal password: Google Account &rarr; Security &rarr; 2-Step Verification &rarr; App passwords.
+      </div>
+      <div class="add-student-grid">
+        <div class="field-wrap">
+          <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="email_user">Gmail address</label>
+          <input class="dash-input" id="email_user" name="email_user" type="email" value="{{ email_user }}" placeholder="yourschool@gmail.com">
+        </div>
+        <div class="field-wrap">
+          <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="email_password">App password (16 letters)</label>
+          <input class="dash-input" id="email_password" name="email_password" type="password"
+                 placeholder="{{ 'A password is saved. Type a new one to replace it.' if email_ready else 'abcd efgh ijkl mnop' }}">
+        </div>
+      </div>
+      {% if email_ready %}
+      <label class="settings-hint" style="display:block;"><input type="checkbox" name="clear_email" value="1"> Remove the saved email settings (codes will show on screen again)</label>
+      {% endif %}
+    </div>
+
+    <button class="dash-btn-add" type="submit" style="margin-top:0;">Save settings</button>
+    <div class="settings-hint">Your keys are stored only on this computer.</div>
+  </form>
+</div>
+{% endblock %}

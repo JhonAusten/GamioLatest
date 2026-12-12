@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{% block title %}Gamio — Teacher Dashboard{% endblock %}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<div id="app" class="{% block app_class %}{% endblock %}">
+  <div class="shell {% block shell_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+    <div class="toast {{ category }}" data-toast>{{ message }}</div>
+  {% endfor %}
+{% endwith %}
+
+<script>
+  // Close any open nav dropdown when clicking outside it.
+  document.addEventListener('click', function(e){
+    document.querySelectorAll('.dropdown.open').forEach(function(dd){
+      if(!dd.contains(e.target) && !e.target.closest('.icon-btn')){
+        dd.classList.remove('open');
+      }
+    });
+  });
+  function toggleMenu(e){
+    e.stopPropagation();
+    var dd = e.currentTarget.parentElement.querySelector('.dropdown');
+    if(dd) dd.classList.toggle('open');
+  }
+  // Toasts: stack them, and keep longer messages (like development codes) on screen longer.
+  document.querySelectorAll('[data-toast]').forEach(function(el, i){
+    el.style.bottom = (26 + i * 56) + 'px';
+    setTimeout(function(){ el.remove(); }, Math.max(2600, el.textContent.length * 80));
+  });
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

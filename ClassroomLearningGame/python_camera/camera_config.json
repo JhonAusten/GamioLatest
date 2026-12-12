@@ -1,0 +1,24 @@
+{
+  "udp_host": "127.0.0.1",
+  "udp_port": 9999,
+  "stable_frames": 8,
+  "absent_frames": 5,
+  "cameras": [
+    {
+      "camera_id": 1,
+      "device_index": 0,
+      "zones": {
+        "left": [0.0, 0.0, 0.5, 1.0],
+        "right": [0.5, 0.0, 1.0, 1.0]
+      }
+    },
+    {
+      "camera_id": 2,
+      "device_index": 1,
+      "zones": {
+        "left": [0.0, 0.0, 0.5, 1.0],
+        "right": [0.5, 0.0, 1.0, 1.0]
+      }
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Manage Students — {{ school_class.display_name }} — Gamio{% endblock %}
+{% block body_class %}home-body{% endblock %}
+{% block app_class %}home-app{% endblock %}
+{% block shell_class %}home-shell{% endblock %}
+{% block content %}
+<div class="topbar standalone">
+  {% with active="classes" %}{% include "partials/app_header.html" %}{% endwith %}
+</div>
+
+<div class="card dashboard-card">
+  <div class="dash-head" style="margin-bottom:18px;">
+    <div class="dash-head-left">
+      <h1 class="dash-title">{{ school_class.display_name }}</h1>
+      <div class="dash-subtitle">{{ school_class.level_group }} &middot; Add students, then start a game session for the whole class.</div>
+    </div>
+    <div class="dash-head-actions">
+      <a class="btn btn-secondary dash-action-btn" href="{{ url_for('classes.classes') }}">&larr; All classes</a>
+    </div>
+  </div>
+
+  <div class="card sub-card form-sub-card">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="add-student-grid">
+        <div class="field-wrap">
+          <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="id_name">Student name</label>
+          <input type="text" id="id_name" name="name" class="dash-input" placeholder="e.g. Marie Reed" maxlength="120" value="{{ form_values.name }}" required>
+          <button class="dash-btn-add" type="submit">+ Add student</button>
+        </div>
+        <div class="field-wrap">
+          <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="id_gender">Assign player</label>
+          <select id="id_gender" name="gender" class="dash-select" required>
+            <option value="">Choose one</option>
+            <option value="Female" {% if form_values.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option value="Male" {% if form_values.gender == 'Male' %}selected{% endif %}>Male</option>
+          </select>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="card sub-card form-sub-card">
+    <form method="post" action="{{ url_for('classes.start_session', class_id=school_class.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="id_quiz">Start a game session &mdash; choose a quiz</label>
+      <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+        <select id="id_quiz" name="quiz" class="dash-select" style="flex:1; min-width:240px;" required>
+          {% for q in quizzes %}
+            <option value="{{ q.id }}">{{ q.title }}</option>
+          {% else %}
+            <option value="" disabled selected>No published {{ school_class.level_group }} quizzes yet</option>
+          {% endfor %}
+        </select>
+        <button class="dash-btn-add" style="margin-top:0;" type="submit" {% if not quizzes or not roster %}disabled{% endif %}>&#9654; Start session</button>
+      </div>
+    </form>
+
+    {% if active_sessions %}
+      <div style="margin-top:20px; border-top:1px solid #E5E7EB; padding-top:16px;">
+        <div class="muted" style="font-size:12px; margin-bottom:8px;">ACTIVE SESSIONS</div>
+        {% for s in active_sessions %}
+          <div class="session-code-row">
+            <span class="session-code">{{ s.code }}</span>
+            <button type="button" class="btn btn-secondary" onclick="copyCode(this, '{{ s.code }}')">Copy code</button>
+            <span class="muted">{{ s.quiz_title }} &middot; {{ s.questions_per_turn }} per turn &middot; started {{ s.created_at|timesince }} ago</span>
+          </div>
+        {% endfor %}
+                <div class="muted">Open the game. It finds this session by itself. Just press &ldquo;Join and start&rdquo;.</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card sub-card chars-sub-card">
+    <div class="chars-head">
+      <span class="chars-title">Game characters &middot; {{ roster|length }} student{{ roster|length|pluralize }}</span>
+    </div>
+
+    <div class="chars-grid">
+      {% for s in roster %}
+        <div class="char-card-figma">
+          <form method="post" action="{{ url_for('classes.remove_student', class_id=school_class.id, student_id=s.id) }}" style="display:inline;" onsubmit='return confirm({{ ("Remove " ~ s.name ~ " from this class?")|tojson }});'>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="char-delete-btn" type="submit" title="Remove student">&times;</button>
+          </form>
+          <img class="char-avatar-img" src="{{ url_for('static', filename='images/faces/' ~ s.face_image) }}" alt="{{ s.name }}">
+          <div class="char-name-pill" style="background: {{ s.color_hex or '#52A688' }};">{{ s.name }}</div>
+          <div class="char-sub-info">{{ s.grade }} &middot; {{ s.gender }}</div>
+        </div>
+      {% else %}
+        <div class="muted" style="padding:16px 4px;">No students in this class yet &mdash; add your first one above.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function copyCode(btn, code) {
+    var done = function () { btn.textContent = 'Copied \u2713'; };
+    if (navigator.clipboard) { navigator.clipboard.writeText(code).then(done); }
+    else { window.prompt('Copy this code:', code); }
+  }
+</script>
+{% endblock %}

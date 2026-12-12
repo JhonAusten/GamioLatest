@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Gamio — Turn any lesson into a game{% endblock %}
+{% block body_class %}home-body{% endblock %}
+{% block app_class %}home-app{% endblock %}
+{% block shell_class %}home-shell{% endblock %}
+{% block content %}
+<div class="topbar standalone">
+  {% include "partials/logo.html" %}
+  <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Teacher login</a>
+</div>
+<div class="card home-card">
+  <div class="hero">
+    <div class="hero-content">
+      <span class="eyebrow">AI-powered &middot; game-based learning</span>
+      <h1>Turn any lesson into <span class="accent">a<br>game students love</span></h1>
+      <p>Gamio helps teachers build quizzes in seconds with AI, and helps preschool and elementary students learn through points, badges, and friendly competition.</p>
+      <a class="btn btn-primary hero-btn" href="{{ url_for('auth.login') }}">Teacher login</a>
+    </div>
+    <div class="home-leaderboard-card">
+      <div class="leaderboard-header">
+        <span class="leaderboard-title">CLASS LEADERBOARD</span>
+        <span class="leaderboard-subtitle">This week</span>
+      </div>
+      <div class="leaderboard-divider"></div>
+      <div class="leaderboard-list">
+        {% for l in weekly_leaders %}
+          <div class="leaderboard-row">
+            <div class="student-info">
+              <span class="avatar avatar-{{ loop.index0 }}" style="background:{{ l.color }}">{{ l.init }}</span>
+              <span class="student-name">{{ l.name }}</span>
+            </div>
+            <span class="student-pts">{{ l.pts }} pts</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

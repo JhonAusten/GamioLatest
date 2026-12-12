@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Create your account — Gamio{% endblock %}
+{% block body_class %}home-body{% endblock %}
+{% block app_class %}home-app{% endblock %}
+{% block shell_class %}home-shell{% endblock %}
+{% block content %}
+<div class="topbar standalone">
+  {% include "partials/logo.html" %}
+  <a class="btn btn-primary topbar-btn" href="{{ url_for('auth.home') }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;vertical-align:text-bottom;"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>Back home</a>
+</div>
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-logo">{% include "partials/logo.html" %}</div>
+
+    <div class="steps">
+      <div class="step-dot {% if step == 2 %}done{% else %}active{% endif %}"></div>
+      <div class="step-dot {% if step == 2 %}active{% endif %}"></div>
+    </div>
+
+    {% if step == 2 %}
+      <h2>Check your inbox</h2>
+      <div class="sub">Enter the 6-digit code we sent to <strong style="color:var(--text);">{{ email }}</strong>.</div>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="code-boxes" id="code-boxes">
+          {% for i in range(6) %}
+            <input name="d{{ i }}" maxlength="1" inputmode="numeric" autocomplete="one-time-code">
+          {% endfor %}
+        </div>
+        <div class="muted" style="margin-bottom:18px;">
+          Didn't get it?
+          <button type="submit" name="action" value="resend_code" style="background:none;border:none;padding:0;color:var(--green); font-weight:800; cursor:pointer;">Resend code</button>
+          &bull;
+          <button type="submit" name="action" value="edit_info" style="background:none;border:none;padding:0;color:var(--muted); font-weight:700; cursor:pointer;">Edit details</button>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" name="action" value="verify_code">Verify &amp; complete</button>
+      </form>
+
+    {% else %}
+      <h2>Create your account</h2>
+      <div class="sub">Set up your class in a few minutes.</div>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label for="id_full_name">Full name</label>
+          <input type="text" id="id_full_name" name="full_name" placeholder="Enter full name" value="{{ values.full_name|default('') }}">
+          {% if errors.full_name %}<div class="hint" style="color:var(--red);">{{ errors.full_name }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_class_name">Class/Section</label>
+          <input type="text" id="id_class_name" name="class_name" placeholder="e.g Grade 1 - Hope" value="{{ values.class_name|default('') }}">
+          {% if errors.class_name %}<div class="hint" style="color:var(--red);">{{ errors.class_name }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_username">User name</label>
+          <input type="text" id="id_username" name="username" placeholder="Choose a user name" value="{{ values.username|default('') }}">
+          {% if errors.username %}<div class="hint" style="color:var(--red);">{{ errors.username }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_email">Email address <span class="req">*</span></label>
+          <input type="email" id="id_email" name="email" placeholder="e.g. teacher@gmail.com" value="{{ values.email|default('') }}" required autocomplete="email">
+          {% if errors.email %}<div class="hint" style="color:var(--red);">{{ errors.email }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_password">Password</label>
+          <input type="password" id="id_password" name="password" placeholder="At least 8 characters" autocomplete="new-password">
+          {% if errors.password %}<div class="hint" style="color:var(--red);">{{ errors.password }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label for="id_confirm_password">Confirm password</label>
+          <input type="password" id="id_confirm_password" name="confirm_password" placeholder="Re-enter your password" autocomplete="new-password">
+          {% if errors.confirm_password %}<div class="hint" style="color:var(--red);">{{ errors.confirm_password }}</div>{% endif %}
+        </div>
+        <label class="checkline"><input type="checkbox" required> I agree to Gamio's Terms of Use and confirm I'm a school staff member.</label>
+        <button class="btn btn-primary btn-block" type="submit">Send verification code</button>
+      </form>
+    {% endif %}
+
+    <div class="switch-line">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function(){
+    var container = document.getElementById('code-boxes');
+    if (!container) return;
+    var inputs = container.querySelectorAll('input');
+    inputs[0].focus();
+    inputs.forEach(function(input, idx){
+      input.addEventListener('input', function(){
+        if (this.value.length >= 1) {
+          this.value = this.value.slice(-1);
+          if (idx < inputs.length - 1) inputs[idx + 1].focus();
+        }
+      });
+      input.addEventListener('keydown', function(e){
+        if (e.key === 'Backspace' && !this.value && idx > 0) inputs[idx - 1].focus();
+      });
+      input.addEventListener('paste', function(e){
+        var text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+        if (text.length > 1) {
+          e.preventDefault();
+          text.slice(0, inputs.length).split('').forEach(function(ch, i){ inputs[i].value = ch; });
+          inputs[Math.min(text.length, inputs.length) - 1].focus();
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

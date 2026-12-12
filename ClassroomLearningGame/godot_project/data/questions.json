@@ -1,0 +1,22 @@
+[
+  {"id": 1, "question": "What is 5 + 3?",
+   "choices": {"A": "6", "B": "7", "C": "8", "D": "9"}, "correct_answer": "C"},
+  {"id": 2, "question": "Which planet do we live on?",
+   "choices": {"A": "Mars", "B": "Earth", "C": "Venus", "D": "Jupiter"}, "correct_answer": "B"},
+  {"id": 3, "question": "What color do you get by mixing blue and yellow?",
+   "choices": {"A": "Purple", "B": "Orange", "C": "Green", "D": "Brown"}, "correct_answer": "C"},
+  {"id": 4, "question": "How many sides does a triangle have?",
+   "choices": {"A": "3", "B": "4", "C": "5", "D": "6"}, "correct_answer": "A"},
+  {"id": 5, "question": "What is 10 - 4?",
+   "choices": {"A": "5", "B": "6", "C": "7", "D": "4"}, "correct_answer": "B"},
+  {"id": 6, "question": "Which animal says \"moo\"?",
+   "choices": {"A": "Dog", "B": "Cat", "C": "Duck", "D": "Cow"}, "correct_answer": "D"},
+  {"id": 7, "question": "What is 2 x 4?",
+   "choices": {"A": "6", "B": "8", "C": "10", "D": "12"}, "correct_answer": "B"},
+  {"id": 8, "question": "Which one is a fruit?",
+   "choices": {"A": "Carrot", "B": "Potato", "C": "Mango", "D": "Onion"}, "correct_answer": "C"},
+  {"id": 9, "question": "How many days are in one week?",
+   "choices": {"A": "5", "B": "6", "C": "8", "D": "7"}, "correct_answer": "D"},
+  {"id": 10, "question": "What do plants need to make food?",
+   "choices": {"A": "Sunlight", "B": "Candy", "C": "Plastic", "D": "Sand"}, "correct_answer": "A"}
+]

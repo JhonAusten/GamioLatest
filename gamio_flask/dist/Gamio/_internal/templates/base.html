@@ -8,6 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script>
+  // Apply the saved look before the page is drawn (no flash of the wrong theme).
+  try {
+    var t = localStorage.getItem('gamio-theme');
+    if (t) document.documentElement.setAttribute('data-theme', t);
+    var z = localStorage.getItem('gamio-zoom');
+    if (z) document.documentElement.style.zoom = z;
+  } catch (e) {}
+</script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <div id="app" class="{% block app_class %}{% endblock %}">
@@ -37,8 +46,19 @@
     if(dd) dd.classList.toggle('open');
   }
   // Toasts: stack them, and keep longer messages (like development codes) on screen longer.
+  function setTheme(name){
+    document.documentElement.setAttribute('data-theme', name);
+    try { localStorage.setItem('gamio-theme', name); } catch (e) {}
+  }
+  function toggleTheme(){
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+  function setTextSize(zoom){
+    document.documentElement.style.zoom = zoom;
+    try { localStorage.setItem('gamio-zoom', zoom); } catch (e) {}
+  }
   document.querySelectorAll('[data-toast]').forEach(function(el, i){
-    el.style.bottom = (26 + i * 56) + 'px';
+    el.style.bottom = (26 + i * 84) + 'px';
     setTimeout(function(){ el.remove(); }, Math.max(2600, el.textContent.length * 80));
   });
 </script>

@@ -11,19 +11,11 @@
 <div class="card dashboard-card">
   <div class="dash-head" style="margin-bottom: 20px;">
     <div class="dash-head-left">
-      <h1 class="dash-title" style="margin: 0; font-size: 22px; font-weight: 800; color: #111827;">Students Score</h1>
+      <h1 class="dash-title" style="margin: 0; font-size: 26px; font-weight: 800; color:var(--text);">Students Score</h1>
     </div>
   </div>
 
-  <form method="get" id="studentScoresClassForm" style="margin-bottom: 24px;">
-    <select id="classSelect" name="class" class="dash-select" style="max-width: 250px; font-weight: 700; font-size: 13.5px;" onchange="this.form.submit()">
-      {% for c in classes %}
-        <option value="{{ c.id }}" {% if current_class and c.id == current_class.id %}selected{% endif %}>{{ c.display_name }} ({{ c.student_count }})</option>
-      {% else %}
-        <option value="">No classes yet</option>
-      {% endfor %}
-    </select>
-  </form>
+  {% include "partials/filters.html" %}
 
   <div class="ss-table-container">
     <div class="ss-table-header">
@@ -38,7 +30,7 @@
         {% for r in rows %}
           <div class="ss-table-row">
             <div class="ss-cell-student">{{ r.name }}</div>
-            <div class="ss-cell-quiz">{{ r.quiz }}</div>
+            <div class="ss-cell-quiz">{{ r.quiz }}{% if r.played_at %}<div class="quiz-meta">{{ r.played_at.strftime('%b %d, %Y') }}</div>{% endif %}</div>
             <div class="ss-cell-score">{% if r.score is not none %}{{ r.score }}%{% else %}—{% endif %}</div>
             <div class="ss-cell-status">
               {% if r.status == "Great" %}

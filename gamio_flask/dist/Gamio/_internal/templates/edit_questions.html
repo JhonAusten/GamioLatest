@@ -9,6 +9,16 @@
 </div>
 
 <div class="card edit-page-card">
+  {% if request.args.get('new') %}
+  <div class="big-success">
+    <div class="big-success-icon">&#10003;</div>
+    <div>
+      <div class="big-success-title">Your quiz is ready!</div>
+      <div class="big-success-text">Gamio made {{ question_count }} question{{ question_count|pluralize }} from
+        <strong>{{ quiz.source_filename }}</strong>. Check them below, then press <strong>Publish to game</strong>.</div>
+    </div>
+  </div>
+  {% endif %}
   <div class="edit-header">
     <div>
       <h1 class="dash-title">Edit questions</h1>
@@ -27,17 +37,25 @@
     <div class="card sub-card form-sub-card" style="margin-bottom:22px;">
       <div class="add-student-grid">
         <div class="field-wrap">
-          <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="quiz_title">Quiz name</label>
+          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="quiz_title">Quiz name</label>
           <input class="dash-input" id="quiz_title" name="quiz_title" maxlength="150" value="{{ quiz.title }}" required>
         </div>
         <div class="field-wrap">
-          <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="level_group">Category</label>
+          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="level_group">Category</label>
           <select class="dash-select" id="level_group" name="level_group">
             {% for level in level_groups %}
               <option value="{{ level }}" {% if level == quiz.level_group %}selected{% endif %}>{{ level }}</option>
             {% endfor %}
           </select>
         </div>
+      </div>
+      <div class="field-wrap" style="margin-top:14px; max-width:260px;">
+        <label style="display:block; font-size:17px; font-weight:700; margin-bottom:8px;" for="seconds_per_question">Time per question</label>
+        <select class="dash-select" id="seconds_per_question" name="seconds_per_question">
+          {% for s in seconds_choices %}
+            <option value="{{ s }}" {% if s == quiz.seconds_per_question %}selected{% endif %}>{{ s }} seconds</option>
+          {% endfor %}
+        </select>
       </div>
       <div class="dash-subtitle" style="margin-top:10px;">A session can only use a quiz whose category matches the class (Preschool class: Preschool quizzes). Changes apply when you press Save draft or {% if quiz.is_published %}Republish{% else %}Publish to game{% endif %}.</div>
     </div>

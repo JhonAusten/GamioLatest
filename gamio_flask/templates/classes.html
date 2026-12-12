@@ -21,7 +21,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="add-student-grid">
         <div class="field-wrap">
-          <label style="display:block; font-size:15px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_grade">Grade level</label>
+          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_grade">Grade level</label>
           <select id="id_grade" name="grade" class="dash-select" required>
             <option value="">Choose grade</option>
             {% for grade in grades %}
@@ -31,7 +31,7 @@
           <button class="dash-btn-add" type="submit">+ Create class</button>
         </div>
         <div class="field-wrap">
-          <label style="display:block; font-size:15px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_section">Section name</label>
+          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_section">Section name</label>
           <input type="text" id="id_section" name="section" class="dash-input" placeholder="e.g. Hope, Faith, Love" maxlength="80" required>
         </div>
       </div>
@@ -50,10 +50,10 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="char-delete-btn" type="submit" title="Delete class">&times;</button>
           </form>
-          <div style="font-weight:800; font-size:18px; color:var(--text); margin-bottom:4px; margin-top:4px;">{{ c.display_name }}</div>
-          <div style="color:var(--muted); font-size:15px; margin-bottom:4px;">{{ c.level_group }}</div>
-          <div style="color:var(--muted); font-size:15px; margin-bottom:16px;">{{ c.student_count }} student{{ c.student_count|pluralize }}</div>
-          <a class="btn btn-primary btn-block" style="text-align:center; text-decoration:none; display:block; padding:10px 16px; border-radius:10px; font-size:15.5px; box-sizing:border-box;" href="{{ url_for('classes.class_detail', class_id=c.id) }}">Open class</a>
+          <div style="font-weight:800; font-size:20px; color:var(--text); margin-bottom:4px; margin-top:4px;">{{ c.display_name }}</div>
+          <div style="color:var(--muted); font-size:17px; margin-bottom:4px;">{{ c.level_group }}</div>
+          <div style="color:var(--muted); font-size:17px; margin-bottom:16px;">{{ c.student_count }} student{{ c.student_count|pluralize }}</div>
+          <a class="btn btn-primary btn-block" style="text-align:center; text-decoration:none; display:block; padding:10px 16px; border-radius:10px; font-size:17.5px; box-sizing:border-box;" href="{{ url_for('classes.class_detail', class_id=c.id) }}">Open class</a>
         </div>
       {% else %}
         <div class="muted" style="padding:16px 4px;">No classes yet &mdash; create your first one above.</div>

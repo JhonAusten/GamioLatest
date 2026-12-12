@@ -11,6 +11,7 @@
 <div class="card dashboard-card">
   <div class="dash-head">
     <div class="dash-head-left">
+      <div class="dash-date">{{ today.strftime('%A, %B %d, %Y') }}</div>
       <h1 class="dash-title">Welcome back, {{ teacher_name }}</h1>
       <div class="dash-subtitle">Here's what's happening in your class today.</div>
     </div>
@@ -36,21 +37,21 @@
   </div>
 
   <div class="stat-grid">
-    <div class="card stat-card">
-      <div class="stat-label">Total students</div>
-      <div class="stat-value">{{ stat_total_students }}</div>
+    <div class="card stat-card stat-card--blue">
+      <div><div class="stat-label">Total students</div><div class="stat-value">{{ stat_total_students }}</div></div>
+      <div class="stat-icon">&#128105;&#8205;&#127891;</div>
     </div>
-    <div class="card stat-card">
-      <div class="stat-label">Avg. score</div>
-      <div class="stat-value">{% if stat_avg_score != "—" %}{{ stat_avg_score }}%{% else %}—{% endif %}</div>
+    <div class="card stat-card stat-card--green">
+      <div><div class="stat-label">Quizzes ready</div><div class="stat-value">{{ stat_published }}</div></div>
+      <div class="stat-icon">&#128218;</div>
     </div>
-    <div class="card stat-card">
-      <div class="stat-label">Badges earned</div>
-      <div class="stat-value">{{ stat_badges }}</div>
+    <div class="card stat-card stat-card--yellow">
+      <div><div class="stat-label">Badges earned</div><div class="stat-value">{{ stat_badges }}</div></div>
+      <div class="stat-icon">&#127941;</div>
     </div>
-    <div class="card stat-card">
-      <div class="stat-label">Needs attention</div>
-      <div class="stat-value danger">{{ stat_needs_attention }}</div>
+    <div class="card stat-card stat-card--red">
+      <div><div class="stat-label">Needs attention</div><div class="stat-value danger">{{ stat_needs_attention }}</div></div>
+      <div class="stat-icon">&#9888;&#65039;</div>
     </div>
   </div>
 
@@ -85,7 +86,7 @@
     <div class="card dash-col-card dash-leaderboard">
       <div class="leaderboard-header">
         <span class="leaderboard-title">CLASS LEADERBOARD</span>
-        <span class="leaderboard-subtitle">This week</span>
+        <span class="leaderboard-subtitle">All time</span>
       </div>
       {% if top_students %}
       <div class="leaderboard-list">
@@ -100,7 +101,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <div class="muted" style="padding: 16px 4px; font-size: 13.5px;">Add students to start tracking points.</div>
+      <div class="muted" style="padding: 16px 4px; font-size: 17.5px;">Add students to start tracking points.</div>
       {% endif %}
     </div>
 
@@ -111,7 +112,7 @@
         {% for s in great_students %}
         <div class="perf-row"><span>{{ s.name }}</span><span>{{ s.average_score }}% avg</span></div>
         {% else %}
-        <div class="perf-row"><span style="color:#1E4E35; opacity:0.8; font-size:13px;">No data yet</span></div>
+        <div class="perf-row"><span style="color:#1E4E35; opacity:0.8; font-size:17px;">No data yet</span></div>
         {% endfor %}
       </div>
       <div class="perf-block support">
@@ -119,7 +120,7 @@
         {% for s in support_students %}
         <div class="perf-row"><span>{{ s.name }}</span><span>{{ s.average_score }}% avg</span></div>
         {% else %}
-        <div class="perf-row"><span style="color:#6B1717; opacity:0.8; font-size:13px;">No data yet</span></div>
+        <div class="perf-row"><span style="color:#6B1717; opacity:0.8; font-size:17px;">No data yet</span></div>
         {% endfor %}
       </div>
     </div>
@@ -131,7 +132,7 @@
   <div class="card modal" onclick="event.stopPropagation()">
     <h3>Upload a lesson file</h3>
     <div class="sub">Gamio turns it into a ready-to-play quiz.</div>
-    <form method="post" action="{{ url_for('main.upload_quiz') }}" enctype="multipart/form-data">
+    <form method="post" action="{{ url_for('main.upload_quiz') }}" enctype="multipart/form-data" onsubmit="return startGenerating(this)">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="dropzone" for="id_source_file" id="dropzoneLabel">
         <div class="dropzone-text">Click to choose a file, or drag it here</div>
@@ -153,10 +154,29 @@
           {% endfor %}
         </select>
       </div>
+      <div class="filter-bar" style="margin:16px 0 0; text-align:left;">
+        <div class="filter-field">
+          <label for="id_num_questions">Number of questions</label>
+          <select id="id_num_questions" name="num_questions" class="dash-select">
+            {% for n in [5, 10, 15, 20, 25] %}
+              <option value="{{ n }}" {% if n == (current_teacher.pref_questions or 15) %}selected{% endif %}>{{ n }} questions</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="id_seconds">Time per question</label>
+          <select id="id_seconds" name="seconds" class="dash-select">
+            {% for s in [10, 15, 20, 30, 45, 60] %}
+              <option value="{{ s }}" {% if s == (current_teacher.pref_seconds or 15) %}selected{% endif %}>{{ s }} seconds</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="gen-note" id="genNote" style="display:none;">Reading your file and writing questions. This usually takes 10 to 30 seconds. Please keep this page open.</div>
       <div class="modal-actions">
         <button class="btn btn-secondary" type="button"
           onclick="document.getElementById('uploadOverlay').style.display='none'">Cancel</button>
-        <button class="btn btn-primary" type="submit">Generate quiz</button>
+        <button class="btn btn-primary" type="submit" id="generateBtn">Generate quiz</button>
       </div>
     </form>
   </div>
@@ -177,6 +197,12 @@
     input.value = '';
     document.getElementById('fileChip').style.display = 'none';
     document.getElementById('dropzoneLabel').style.borderColor = '';
+  }
+    function startGenerating(form) {
+    document.getElementById('generateBtn').disabled = true;
+    document.getElementById('generateBtn').textContent = 'Generating...';
+    document.getElementById('genNote').style.display = 'block';
+    return true;
   }
 </script>
 {% endblock %}

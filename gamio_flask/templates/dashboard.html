@@ -11,6 +11,7 @@
 <div class="card dashboard-card">
   <div class="dash-head">
     <div class="dash-head-left">
+      <div class="dash-date">{{ today.strftime('%A, %B %d, %Y') }}</div>
       <h1 class="dash-title">Welcome back, {{ teacher_name }}</h1>
       <div class="dash-subtitle">Here's what's happening in your class today.</div>
     </div>
@@ -36,21 +37,21 @@
   </div>
 
   <div class="stat-grid">
-    <div class="card stat-card">
-      <div class="stat-label">Total students</div>
-      <div class="stat-value">{{ stat_total_students }}</div>
+    <div class="card stat-card stat-card--blue">
+      <div><div class="stat-label">Total students</div><div class="stat-value">{{ stat_total_students }}</div></div>
+      <div class="stat-icon">&#128105;&#8205;&#127891;</div>
     </div>
-    <div class="card stat-card">
-      <div class="stat-label">Avg. score</div>
-      <div class="stat-value">{% if stat_avg_score != "—" %}{{ stat_avg_score }}%{% else %}—{% endif %}</div>
+    <div class="card stat-card stat-card--green">
+      <div><div class="stat-label">Quizzes ready</div><div class="stat-value">{{ stat_published }}</div></div>
+      <div class="stat-icon">&#128218;</div>
     </div>
-    <div class="card stat-card">
-      <div class="stat-label">Badges earned</div>
-      <div class="stat-value">{{ stat_badges }}</div>
+    <div class="card stat-card stat-card--yellow">
+      <div><div class="stat-label">Badges earned</div><div class="stat-value">{{ stat_badges }}</div></div>
+      <div class="stat-icon">&#127941;</div>
     </div>
-    <div class="card stat-card">
-      <div class="stat-label">Needs attention</div>
-      <div class="stat-value danger">{{ stat_needs_attention }}</div>
+    <div class="card stat-card stat-card--red">
+      <div><div class="stat-label">Needs attention</div><div class="stat-value danger">{{ stat_needs_attention }}</div></div>
+      <div class="stat-icon">&#9888;&#65039;</div>
     </div>
   </div>
 
@@ -85,7 +86,7 @@
     <div class="card dash-col-card dash-leaderboard">
       <div class="leaderboard-header">
         <span class="leaderboard-title">CLASS LEADERBOARD</span>
-        <span class="leaderboard-subtitle">This week</span>
+        <span class="leaderboard-subtitle">All time</span>
       </div>
       {% if top_students %}
       <div class="leaderboard-list">
@@ -100,7 +101,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <div class="muted" style="padding: 16px 4px; font-size: 15.5px;">Add students to start tracking points.</div>
+      <div class="muted" style="padding: 16px 4px; font-size: 17.5px;">Add students to start tracking points.</div>
       {% endif %}
     </div>
 
@@ -111,7 +112,7 @@
         {% for s in great_students %}
         <div class="perf-row"><span>{{ s.name }}</span><span>{{ s.average_score }}% avg</span></div>
         {% else %}
-        <div class="perf-row"><span style="color:#1E4E35; opacity:0.8; font-size:15px;">No data yet</span></div>
+        <div class="perf-row"><span style="color:#1E4E35; opacity:0.8; font-size:17px;">No data yet</span></div>
         {% endfor %}
       </div>
       <div class="perf-block support">
@@ -119,7 +120,7 @@
         {% for s in support_students %}
         <div class="perf-row"><span>{{ s.name }}</span><span>{{ s.average_score }}% avg</span></div>
         {% else %}
-        <div class="perf-row"><span style="color:#6B1717; opacity:0.8; font-size:15px;">No data yet</span></div>
+        <div class="perf-row"><span style="color:#6B1717; opacity:0.8; font-size:17px;">No data yet</span></div>
         {% endfor %}
       </div>
     </div>

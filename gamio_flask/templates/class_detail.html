@@ -24,12 +24,12 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="add-student-grid">
         <div class="field-wrap">
-          <label style="display:block; font-size:15px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_name">Student name</label>
+          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_name">Student name</label>
           <input type="text" id="id_name" name="name" class="dash-input" placeholder="e.g. Marie Reed" maxlength="120" value="{{ form_values.name }}" required>
           <button class="dash-btn-add" type="submit">+ Add student</button>
         </div>
         <div class="field-wrap">
-          <label style="display:block; font-size:15px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_gender">Assign player</label>
+          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_gender">Assign player</label>
           <select id="id_gender" name="gender" class="dash-select" required>
             <option value="">Choose one</option>
             <option value="Female" {% if form_values.gender == 'Female' %}selected{% endif %}>Female</option>
@@ -43,7 +43,7 @@
   <div class="card sub-card form-sub-card">
     <form method="post" action="{{ url_for('classes.start_session', class_id=school_class.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label style="display:block; font-size:15px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_quiz">Start a game session &mdash; choose a quiz</label>
+      <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_quiz">Start a game session &mdash; choose a quiz</label>
       <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
         <select id="id_quiz" name="quiz" class="dash-select" style="flex:1; min-width:240px;" required>
           {% for q in quizzes %}
@@ -64,7 +64,7 @@
 
     {% if active_sessions %}
       <div style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px;">
-        <div class="muted" style="font-size:14px; margin-bottom:8px;">ACTIVE SESSIONS</div>
+        <div class="muted" style="font-size:16px; margin-bottom:8px;">ACTIVE SESSIONS</div>
         {% for s in active_sessions %}
           <div class="session-code-row">
             <span class="session-code">{{ s.code }}</span>

@@ -1,6 +1,8 @@
 {% include "partials/logo.html" %}
 <div class="nav-wrap">
-  <button class="icon-btn" onclick="toggleTheme()" title="Dark / light mode" aria-label="Toggle dark mode">&#127763;</button>
+  <button type="button" class="theme-btn" onclick="toggleTheme()" title="Dark / light mode" aria-label="Toggle dark mode">
+    <span class="icon-moon">&#127769;</span><span class="icon-sun">&#9728;&#65039;</span>
+  </button>
   <button class="icon-btn" onclick="toggleMenu(event)" title="Menu">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
   </button>

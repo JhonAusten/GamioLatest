@@ -32,9 +32,8 @@ def dashboard():
     for s in students:
         s["average_score"] = round_avg(s["avg_score"])
 
-    overall = query(
-        "SELECT AVG(a.score) AS v FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id "
-        "WHERE q.teacher_id=%s", (tid,), one=True)["v"]
+    published = query("SELECT COUNT(*) AS n FROM quizzes WHERE teacher_id=%s AND is_published=1",
+                      (tid,), one=True)["n"]
 
     ready_quiz = None
     ready_id = session.get("ready_quiz_id")
@@ -48,7 +47,8 @@ def dashboard():
     return render_template(
         "dashboard.html",
         stat_total_students=len(students),
-        stat_avg_score=round_avg(overall) if overall is not None else "\u2014",
+        stat_published=published,
+        today=datetime.now(),
         stat_badges=sum(s["badges"] for s in students),
         stat_needs_attention=sum(1 for s in rated if s["average_score"] < PASSING_SCORE),
         ready_quiz=ready_quiz,

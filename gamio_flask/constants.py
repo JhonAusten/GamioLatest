@@ -43,3 +43,19 @@ HOME_WEEKLY_LEADERS = [
 NUM_QUESTION_CHOICES = [5, 10, 15, 20, 25]
 SECONDS_CHOICES = [10, 15, 20, 30, 45, 60]
 PER_TURN_CHOICES = [1, 2, 3, 4, 5]
+# The same 12 animals, in the same order, as the game (StudentAnimal.gd). A student's animal is their
+# position in the class list (sorted by name) modulo 12, so the dashboard and the game show the same one.
+PLAYER_EMOJIS = [
+    "\U0001F418",  # elephant
+    "\U0001F992",  # giraffe
+    "\U0001F435",  # monkey
+    "\U0001F430",  # rabbit
+    "\U0001F981",  # lion
+    "\U0001F43C",  # panda
+    "\U0001F42F",  # tiger
+    "\U0001F438",  # frog
+    "\U0001F428",  # koala
+    "\U0001F427",  # penguin
+    "\U0001F98A",  # fox
+    "\U0001F437",  # pig
+]

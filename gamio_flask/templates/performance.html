@@ -15,15 +15,7 @@
     </div>
   </div>
 
-  <form method="get" id="performanceClassForm" style="margin-bottom: 24px;">
-    <select id="classSelect" name="class" class="dash-select" style="max-width: 250px; font-weight: 700; font-size: 15.5px;" onchange="this.form.submit()">
-      {% for c in classes %}
-        <option value="{{ c.id }}" {% if current_class and c.id == current_class.id %}selected{% endif %}>{{ c.display_name }} ({{ c.student_count }})</option>
-      {% else %}
-        <option value="">No classes yet</option>
-      {% endfor %}
-    </select>
-  </form>
+  {% include "partials/filters.html" %}
 
   {% if rows %}
     <div class="perf-table-box">

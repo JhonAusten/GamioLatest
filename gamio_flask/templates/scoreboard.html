@@ -23,7 +23,7 @@
   <div class="quiz-sections-list">
     {% for section in sections %}
       <div class="quiz-section-item">
-        <form method="post" style="margin: 0; display: inline-block;">
+        <form method="post" action="{{ request.full_path.rstrip('?') }}" style="margin: 0; display: inline-block;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="toggle">
           <input type="hidden" name="level" value="{{ section.level }}">

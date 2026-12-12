@@ -5,7 +5,7 @@ from flask import (Blueprint, current_app, flash, g, redirect, render_template,
                    request, session, url_for)
 
 import ai_quiz
-from constants import LEVEL_GROUPS, PASSING_SCORE
+from constants import LEVEL_GROUPS, NUM_QUESTION_CHOICES, PASSING_SCORE, SECONDS_CHOICES
 from db import execute, query, transaction
 from security import login_required
 from utils import round_avg
@@ -74,6 +74,11 @@ def upload_quiz():
     if level_group not in LEVEL_GROUPS:
         flash("Please choose which level this quiz is for.", "error")
         return redirect(url_for("main.dashboard"))
+    num_questions = request.form.get("num_questions", 15, type=int)
+    seconds = request.form.get("seconds", 15, type=int)
+    if num_questions not in NUM_QUESTION_CHOICES or seconds not in SECONDS_CHOICES:
+        flash("Please choose the number of questions and the time per question from the lists.", "error")
+        return redirect(url_for("main.dashboard"))
 
     data = file.read()
     if not data:
@@ -84,13 +89,14 @@ def upload_quiz():
     (Path(current_app.config["UPLOAD_FOLDER"]) / stored_name).write_bytes(data)
 
     title = (Path(original).stem.replace("-", " ").replace("_", " ").strip() or "New Quiz")[:150]
-    questions, problem = ai_quiz.generate_with_status(ai_quiz.extract_text(original, data), level_group)
+    questions, problem = ai_quiz.generate_with_status(
+        ai_quiz.extract_text(original, data), level_group, num_questions)
 
     with transaction() as cur:
         cur.execute(
-            "INSERT INTO quizzes (teacher_id, title, subject, level_group, source_filename, source_file) "
-            "VALUES (%s, %s, 'New', %s, %s, %s)",
-            (g.teacher["id"], title, level_group, original[:255], stored_name))
+            "INSERT INTO quizzes (teacher_id, title, subject, level_group, source_filename, source_file, "
+            "seconds_per_question) VALUES (%s, %s, 'New', %s, %s, %s, %s)",
+            (g.teacher["id"], title, level_group, original[:255], stored_name, seconds))
         quiz_id = cur.lastrowid
         for i, q in enumerate(questions):
             cur.execute("INSERT INTO questions (quiz_id, text, sort_order) VALUES (%s, %s, %s)",
@@ -181,6 +187,9 @@ def _save_quiz_settings(quiz):
         accordion[level] = True
         session["quiz_accordion"] = accordion
         flash(f"Moved to {level} quizzes.", "success")
+    seconds = request.form.get("seconds_per_question", type=int)
+    if seconds in SECONDS_CHOICES and seconds != quiz["seconds_per_question"]:
+        execute("UPDATE quizzes SET seconds_per_question=%s WHERE id=%s", (seconds, quiz["id"]))
 
 
 def _save_edits(quiz_id):
@@ -225,7 +234,7 @@ def edit_questions(quiz_id):
 
     questions = _questions_with_options(quiz_id)
     return render_template("edit_questions.html", quiz=quiz, questions=questions, question_count=len(questions),
-                           level_groups=LEVEL_GROUPS)
+                           level_groups=LEVEL_GROUPS, seconds_choices=SECONDS_CHOICES)
 
 
 @bp.route("/quizzes/<int:quiz_id>/publish/", methods=["POST"])

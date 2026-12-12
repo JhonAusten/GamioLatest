@@ -22,17 +22,18 @@ def home():
 
 # =================================================================== signup
 def _validate_signup(form):
-    values = {k: form.get(k, "").strip() for k in ("full_name", "class_name", "username", "email")}
+    values = {k: form.get(k, "").strip() for k in ("full_name", "email")}
     password, confirm = form.get("password", ""), form.get("confirm_password", "")
     errors = {}
-    if not values["full_name"]:
-        errors["full_name"] = "Enter your full name."
-    if not values["class_name"]:
-        errors["class_name"] = "Enter your class or section, for example Grade 1 - Hope."
-    if not values["username"]:
-        errors["username"] = "Choose a user name."
-    elif query("SELECT id FROM teachers WHERE username=%s", (values["username"],), one=True):
-        errors["username"] = "That user name is already taken."
+    name = " ".join(values["full_name"].split())   # tidy extra spaces
+    values["full_name"] = name
+    if not name:
+        errors["full_name"] = "Enter your name."
+    elif len(name) > 150:
+        errors["full_name"] = "That name is too long."
+    elif query("SELECT id FROM teachers WHERE username=%s OR TRIM(CONCAT(first_name, ' ', last_name))=%s",
+               (name, name), one=True):
+        errors["full_name"] = "An account with that name already exists. Add a middle initial, or sign in instead."
     if not values["email"]:
         errors["email"] = "Email is required. We send your verification code there."
     elif not valid_email(values["email"]):
@@ -68,15 +69,16 @@ def signup():
             data = otp["data"]
             first, last = split_name(data["full_name"])
             try:
+                # the name is the login name, so it goes in the (unique) username column too
                 execute(
-                    "INSERT INTO teachers (username, email, password_hash, first_name, last_name, class_name) "
-                    "VALUES (%s, %s, %s, %s, %s, %s)",
-                    (data["username"], data["email"], data["password_hash"], first, last, data["class_name"]),
+                    "INSERT INTO teachers (username, email, password_hash, first_name, last_name) "
+                    "VALUES (%s, %s, %s, %s, %s)",
+                    (data["full_name"], data["email"], data["password_hash"], first, last),
                 )
             except pymysql.err.IntegrityError:
                 delete_otp(otp["id"])
                 session.pop("signup_otp", None)
-                flash("That user name was just taken. Please choose another.", "error")
+                flash("That name was just taken. Please use a different name.", "error")
                 return redirect(url_for("auth.signup"))
             delete_otp(otp["id"])
             session.pop("signup_otp", None)
@@ -123,13 +125,17 @@ def login():
     if request.method == "POST":
         ident = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        teacher = query("SELECT * FROM teachers WHERE username=%s OR email=%s LIMIT 1", (ident, ident), one=True)
-        if teacher and check_password_hash(teacher["password_hash"], password):
+        # the name or the email works; if two accounts ever share a name, the password decides which one
+        matches = query(
+            "SELECT * FROM teachers WHERE username=%s OR email=%s "
+            "OR TRIM(CONCAT(first_name, ' ', last_name))=%s LIMIT 10", (ident, ident, ident)) if ident else []
+        teacher = next((t for t in matches if check_password_hash(t["password_hash"], password)), None)
+        if teacher:
             session.clear()
             session["teacher_id"] = teacher["id"]
             session.permanent = True
             return redirect(safe_next(request.args.get("next")) or url_for("main.dashboard"))
-        error = "Invalid user name or password."
+        error = "Invalid name/email or password."
     return render_template("login.html", error=error, ident=ident)
 
 
@@ -166,10 +172,11 @@ def forgot_password():
         if action == "send_code" and step == 1:
             ident = request.form.get("email", "").strip()
             if not ident:
-                flash("Enter your email or user name.", "error")
+                flash("Enter your email or name.", "error")
                 return redirect(url_for("auth.forgot_password"))
-            teacher = query("SELECT id, email FROM teachers WHERE username=%s OR email=%s LIMIT 1",
-                            (ident, ident), one=True)
+            teacher = query("SELECT id, email FROM teachers WHERE username=%s OR email=%s "
+                            "OR TRIM(CONCAT(first_name, ' ', last_name))=%s LIMIT 1",
+                            (ident, ident, ident), one=True)
             otp_id, code = create_otp("reset", ident, {"teacher_id": teacher["id"] if teacher else None})
             _send_reset_email(teacher, code)
             session["reset_otp"] = otp_id

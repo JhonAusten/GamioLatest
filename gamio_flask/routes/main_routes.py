@@ -49,7 +49,7 @@ def dashboard():
         stat_total_students=len(students),
         stat_published=published,
         today=datetime.now(),
-        stat_badges=sum(s["badges"] for s in students),
+
         stat_needs_attention=sum(1 for s in rated if s["average_score"] < PASSING_SCORE),
         ready_quiz=ready_quiz,
         level_groups=LEVEL_GROUPS,

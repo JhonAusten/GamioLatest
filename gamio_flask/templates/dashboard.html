@@ -36,23 +36,28 @@
     </div>
   </div>
 
-  <div class="stat-grid">
-    <div class="card stat-card stat-card--blue">
-      <div><div class="stat-label">Total students</div><div class="stat-value">{{ stat_total_students }}</div></div>
+  <div class="stat-grid" style="grid-template-columns:repeat(3, 1fr);">
+    <a class="card stat-card stat-card--blue" href="{{ url_for('classes.classes') }}">
+      <div>
+        <div class="stat-label">Total students</div>
+        <div class="stat-value">{{ stat_total_students }}</div>
+      </div>
       <div class="stat-icon">&#128105;&#8205;&#127891;</div>
-    </div>
-    <div class="card stat-card stat-card--green">
-      <div><div class="stat-label">Quizzes ready</div><div class="stat-value">{{ stat_published }}</div></div>
+    </a>
+    <a class="card stat-card stat-card--green" href="{{ url_for('main.scoreboard') }}">
+      <div>
+        <div class="stat-label">Quizzes ready</div>
+        <div class="stat-value">{{ stat_published }}</div>
+      </div>
       <div class="stat-icon">&#128218;</div>
-    </div>
-    <div class="card stat-card stat-card--yellow">
-      <div><div class="stat-label">Badges earned</div><div class="stat-value">{{ stat_badges }}</div></div>
-      <div class="stat-icon">&#127941;</div>
-    </div>
-    <div class="card stat-card stat-card--red">
-      <div><div class="stat-label">Needs attention</div><div class="stat-value danger">{{ stat_needs_attention }}</div></div>
+    </a>
+    <a class="card stat-card stat-card--red" href="{{ url_for('reports.performance') }}">
+      <div>
+        <div class="stat-label">Needs attention</div>
+        <div class="stat-value danger">{{ stat_needs_attention }}</div>
+      </div>
       <div class="stat-icon">&#9888;&#65039;</div>
-    </div>
+    </a>
   </div>
 
   {% if not ready_quiz %}

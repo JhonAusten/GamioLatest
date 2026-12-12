@@ -1,11 +1,10 @@
-import random
 import secrets
 import string
 
 import pymysql
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
-from constants import COLOR_PALETTE, FEMALE_FACES, GRADE_LEVELS, MALE_FACES, PER_TURN_CHOICES, PER_TURN_CHOICES
+from constants import COLOR_PALETTE, GRADE_LEVELS, PER_TURN_CHOICES, PLAYER_EMOJIS, PER_TURN_CHOICES
 from db import execute, query, transaction
 from security import login_required
 from utils import add_class_fields, grade_order
@@ -66,27 +65,23 @@ def class_detail(class_id):
         return redirect(url_for("classes.classes"))
 
     roster = query("SELECT * FROM students WHERE class_id=%s ORDER BY name", (class_id,))
-    form_values = {"name": "", "gender": ""}
+    form_values = {"name": ""}
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
-        gender = request.form.get("gender", "")
-        form_values = {"name": name, "gender": gender}
-        if not name or len(name) > 120 or gender not in ("Male", "Female"):
-            flash("Please fill in the student's name and player type.", "error")
+        form_values = {"name": name}
+        if not name or len(name) > 120:
+            flash("Please enter the student's name.", "error")
         else:
             used = {s["color_name"] for s in roster}
             free = [c for c in COLOR_PALETTE if c[0] not in used]
             # more students than palette colors: colors repeat (they are only a visual tag)
             color_name, color_hex = free[0] if free else COLOR_PALETTE[len(roster) % len(COLOR_PALETTE)]
-            pool = MALE_FACES if gender == "Male" else FEMALE_FACES
-            taken = {s["face_image"] for s in roster}
-            face = random.choice([f for f in pool if f not in taken] or pool)  # prefer a portrait not yet used here
             execute(
-                "INSERT INTO students (teacher_id, class_id, name, grade, gender, face_image, color_name, color_hex) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-                (g.teacher["id"], class_id, name, school_class["grade"], gender, face, color_name, color_hex))
-            flash(f"{name}'s character is ready!", "success")
+                "INSERT INTO students (teacher_id, class_id, name, grade, gender, color_name, color_hex) "
+                "VALUES (%s, %s, %s, %s, '', %s, %s)",
+                (g.teacher["id"], class_id, name, school_class["grade"], color_name, color_hex))
+            flash(f"{name} was added.", "success")
             return redirect(url_for("classes.class_detail", class_id=class_id))
 
     quizzes = query(
@@ -102,7 +97,8 @@ def class_detail(class_id):
 
     return render_template(
         "class_detail.html", school_class=school_class, roster=roster, form_values=form_values,
-        quizzes=quizzes, active_sessions=sessions, per_turn_choices=PER_TURN_CHOICES)
+        quizzes=quizzes, active_sessions=sessions, per_turn_choices=PER_TURN_CHOICES,
+        player_emojis=PLAYER_EMOJIS)
 
 
 @bp.route("/classes/<int:class_id>/students/<int:student_id>/remove/", methods=["POST"])

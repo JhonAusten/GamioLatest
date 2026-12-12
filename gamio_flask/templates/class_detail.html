@@ -22,19 +22,11 @@
   <div class="card sub-card form-sub-card">
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="add-student-grid">
+      <div class="add-student-grid" style="grid-template-columns:1fr;">
         <div class="field-wrap">
-          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_name">Student name</label>
+          <label style="display:block; font-size:13px; font-weight:700; color:#374151; margin-bottom:8px;" for="id_name">Student name</label>
           <input type="text" id="id_name" name="name" class="dash-input" placeholder="e.g. Marie Reed" maxlength="120" value="{{ form_values.name }}" required>
           <button class="dash-btn-add" type="submit">+ Add student</button>
-        </div>
-        <div class="field-wrap">
-          <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_gender">Assign player</label>
-          <select id="id_gender" name="gender" class="dash-select" required>
-            <option value="">Choose one</option>
-            <option value="Female" {% if form_values.gender == 'Female' %}selected{% endif %}>Female</option>
-            <option value="Male" {% if form_values.gender == 'Male' %}selected{% endif %}>Male</option>
-          </select>
         </div>
       </div>
     </form>
@@ -89,9 +81,9 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="char-delete-btn" type="submit" title="Remove student">&times;</button>
           </form>
-          <img class="char-avatar-img" src="{{ url_for('static', filename='images/faces/' ~ s.face_image) }}" alt="{{ s.name }}">
+          <div class="char-emoji" title="{{ s.name }}">{{ player_emojis[loop.index0 % player_emojis|length] }}</div>
           <div class="char-name-pill" style="background: {{ s.color_hex or '#52A688' }};">{{ s.name }}</div>
-          <div class="char-sub-info">{{ s.grade }} &middot; {{ s.gender }}</div>
+          <div class="char-sub-info">{{ s.grade }}</div>
         </div>
       {% else %}
         <div class="muted" style="padding:16px 4px;">No students in this class yet &mdash; add your first one above.</div>

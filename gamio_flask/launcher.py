@@ -60,7 +60,12 @@ def main():
     print(f"Database '{Config.DB_NAME}' is ready.")
 
     if port_in_use(Config.HOST, Config.PORT):
-        pause_and_exit(f"\nPort {Config.PORT} is already in use. Is Gamio already running in another window?")
+        url = f"http://127.0.0.1:{Config.PORT}"
+        print(f"\nSomething is already using port {Config.PORT}.")
+        print(f"If it is Gamio, it is already open here: {url}")
+        print(f"To see what is using it, run in Command Prompt:  netstat -ano | findstr :{Config.PORT}")
+        webbrowser.open(url)
+        pause_and_exit("")
 
     from app import app
     url = f"http://127.0.0.1:{Config.PORT}"

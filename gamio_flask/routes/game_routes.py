@@ -72,26 +72,97 @@ def resolve_game_command(config, base_dir):
                 return [str(candidate)], str(candidate.parent), ""
     return None, None, NOT_SET_UP
 
+GAME_WINDOW_TITLE = "Classroom Learning Game"   # the game's window title (the Godot project name)
 
-@bp.route("/launch-game/", methods=["POST"])
-@login_required
-def launch():
+
+def _win_api():
+    """Windows only: the few window functions we need, with 64-bit-safe types."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.BringWindowToTop.argtypes = [wintypes.HWND]
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+    return user32
+
+
+def _find_game_window():
+    """Windows only: the handle of the open game window (however it was started), or None."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+    user32 = _win_api()
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def visit(hwnd, _lparam):
+        if user32.IsWindowVisible(hwnd):
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length:
+                title = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, title, length + 1)
+                cls = ctypes.create_unicode_buffer(256)
+                user32.GetClassNameW(hwnd, cls, 256)
+                # a File Explorer window for a folder with the same name is not the game
+                if title.value.startswith(GAME_WINDOW_TITLE) and cls.value != "CabinetWClass":
+                    found.append(hwnd)
+        return True
+
+    user32.EnumWindows(visit, 0)
+    return found[0] if found else None
+
+
+def _bring_to_front(hwnd):
+    """Windows only: restore the window if it is minimized and bring it in front of the browser."""
+    import ctypes
+    user32 = _win_api()
+    kernel32 = ctypes.windll.kernel32
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, 9)   # SW_RESTORE
+    # Windows only lets the program you are working in take the focus, so borrow the input
+    # state of the window in front (the browser) for a moment.
+    foreground = user32.GetForegroundWindow()
+    fg_thread = user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
+    this_thread = kernel32.GetCurrentThreadId()
+    attached = bool(fg_thread and fg_thread != this_thread
+                    and user32.AttachThreadInput(this_thread, fg_thread, True))
+    try:
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+    finally:
+        if attached:
+            user32.AttachThreadInput(this_thread, fg_thread, False)
+
+def start_game():
+    """Starts the game on this computer. Returns (message, category) for flash()."""
     global _game_process
-    back = redirect(url_for("main.dashboard"))
 
     # The game opens on the computer that runs the dashboard, so only allow that computer.
     if request.remote_addr not in ("127.0.0.1", "::1"):
-        flash("The game can only be started from the computer that runs the dashboard.", "error")
-        return back
+        return "The game can only be started from the computer that runs the dashboard.", "error"
 
+    hwnd = _find_game_window()   # already open (even if it was started some other way)? bring it in front
+    if hwnd:
+        try:
+            _bring_to_front(hwnd)
+        except Exception:
+            pass                 # worst case the taskbar button flashes; the game is still open
+        return "The game is already open. Switching to it...", "info"
     if _game_process is not None and _game_process.poll() is None:
-        flash("The game is already running. Look for its window on this computer.", "info")
-        return back
+        return "The game is still opening. Look for its window on this computer.", "info"
 
     command, folder, error = resolve_game_command(current_app.config, BASE_DIR)
     if error:
-        flash(error, "error")
-        return back
+        return error, "error"
 
     kwargs = {}
     if sys.platform == "win32":
@@ -102,8 +173,13 @@ def launch():
         _game_process = subprocess.Popen(command, cwd=folder, stdin=subprocess.DEVNULL,
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kwargs)
     except OSError as exc:
-        flash(f"Could not start the game: {exc}", "error")
-        return back
+        return f"Could not start the game: {exc}", "error"
+    return "Opening the game... it appears in its own window.", "success"
 
-    flash("Starting the game... it opens in its own window.", "success")
-    return back
+
+@bp.route("/launch-game/", methods=["POST"])
+@login_required
+def launch():
+    message, category = start_game()
+    flash(message, category)
+    return redirect(url_for("main.dashboard"))

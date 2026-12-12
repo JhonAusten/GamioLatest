@@ -11,6 +11,8 @@ var questions_label: Label
 var camera_label: Label
 var bridge_button: Button
 var results_button: Button
+var _auto_code := ""     # the last session code this menu found by itself
+var _joining := false
 
 func _ready() -> void:
 	# Coming back to the menu always returns to local (offline) data.
@@ -120,6 +122,11 @@ func _ready() -> void:
 	CameraManager.connection_changed.connect(_on_connection_changed)
 	_refresh()
 	_find_latest_session()
+	var poll := Timer.new()          # look for a newly started session every 3 seconds
+	poll.wait_time = 3.0
+	poll.timeout.connect(_find_latest_session)
+	add_child(poll)
+	poll.start()
 
 func _exit_tree() -> void:
 	if CameraManager.connection_changed.is_connected(_on_connection_changed):
@@ -130,16 +137,23 @@ func _process(_delta: float) -> void:
 
 ## Finds the session the teacher just started on the dashboard, so the code is never typed or pasted.
 func _find_latest_session() -> void:
-	var latest: Dictionary = await GameApi.latest_session()
-	if not is_inside_tree() or latest.has("_error") or not latest.has("code"):
+	if _joining:
 		return
-	if code_input.text.strip_edges() == "":
-		code_input.text = str(latest["code"])
+	var latest: Dictionary = await GameApi.latest_session()
+	if not is_inside_tree() or _joining or latest.has("_error") or not latest.has("code"):
+		return
+	var code := str(latest["code"])
+	if code == _auto_code:
+		return                       # nothing new
+	var typed := code_input.text.strip_edges()
+	if typed == "" or typed == _auto_code:   # never overwrite a code someone typed
+		code_input.text = code
+		join_button.grab_focus()
+	_auto_code = code
 	status_label.add_theme_color_override("font_color", UI.GREEN)
 	status_label.text = "Session found: %s - %s. Press \"Join and start\"." % [
 		str(latest.get("class_name", "")), str(latest.get("quiz_title", ""))]
 	status_label.visible = true
-	join_button.grab_focus()
 	
 func _refresh() -> void:
 	if students_label != null:
@@ -199,6 +213,7 @@ func _show_error(message: String) -> void:
 
 func _on_join_pressed() -> void:
 	_show_error("")
+	_joining = true
 	join_button.disabled = true
 	status_label.add_theme_color_override("font_color", UI.MUTED)
 	status_label.text = "Connecting to the dashboard..."
@@ -207,6 +222,7 @@ func _on_join_pressed() -> void:
 	if not is_inside_tree():
 		return
 	join_button.disabled = false
+	_joining = false
 	if problem != "":
 		_show_error(problem)
 		return

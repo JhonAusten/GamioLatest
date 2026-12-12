@@ -6,6 +6,7 @@ from flask import Blueprint, flash, g, redirect, render_template, request, url_f
 
 from constants import COLOR_PALETTE, GRADE_LEVELS, PER_TURN_CHOICES, PLAYER_EMOJIS, PER_TURN_CHOICES
 from db import execute, query, transaction
+from routes.game_routes import start_game
 from security import login_required
 from utils import add_class_fields, grade_order
 
@@ -153,7 +154,14 @@ def start_session(class_id):
                 session_id = cur.lastrowid
                 cur.executemany("INSERT INTO session_students (session_id, student_id) VALUES (%s, %s)",
                                 [(session_id, s["id"]) for s in students])
-            flash(f"Session started for {school_class['display_name']}. Code: {code}", "success")
+            # open the game on this computer; its menu finds this new session by itself
+            message, category = start_game()
+            if category == "error":
+                flash(f"Session started. Code: {code}. But the game could not be opened: {message}", "error")
+            elif category == "info":
+                flash(f"Session started. Code: {code}. Switching to the game...", "success")
+            else:
+                flash(f"Session started. Code: {code}. Opening the game...", "success")
             return back
         except pymysql.err.IntegrityError:
             continue

@@ -2073,14 +2073,6 @@ body.home-body{
 [data-theme="dark"] .leaderboard-row.gold-row .student-name,
 [data-theme="dark"] .leaderboard-row.gold-row .student-pts{ color:#FFE9B8; }
 
-/* "Doing great" / "Needs support" boxes (includes the inline-styled "No data yet" text) */
-[data-theme="dark"] .perf-block.great .title,
-[data-theme="dark"] .perf-block.great .perf-row,
-[data-theme="dark"] .perf-block.great .perf-row span{ color:var(--great-text) !important; }
-[data-theme="dark"] .perf-block.support .title,
-[data-theme="dark"] .perf-block.support .perf-row,
-[data-theme="dark"] .perf-block.support .perf-row span{ color:var(--support-text) !important; }
-
 /* ===== Theme button ===== */
 .theme-btn{
   width:48px; height:48px; border-radius:14px; border:1.5px solid var(--border);

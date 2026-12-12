@@ -12,6 +12,9 @@ var groups: Array = []
 var current_group := 0
 var current_question := 0
 var group_size := 4
+var questions_per_turn := 1   # questions one group answers in a row before the next group comes up
+var block_start := 0          # first question of the block the groups are working through
+var skipped := {}             # questions the teacher skipped (skipped for every group)
 var total_questions := 0
 var subject := "Quiz"
 var session_id := ""
@@ -47,6 +50,8 @@ func check_ready() -> String:
 func use_offline() -> void:
 	online = false
 	session_code = ""
+	questions_per_turn = 1
+	answer_seconds = 15.0
 	StudentManager.load_students()
 	QuestionManager.load_questions()
 
@@ -65,6 +70,9 @@ func join_online(code: String, server_url: String) -> String:
 	if not QuestionManager.set_from_server(result["questions"]):
 		return QuestionManager.last_error
 	subject = str(result.get("theme", "Quiz"))
+	var settings: Dictionary = result.get("settings", {})
+	answer_seconds = clampf(float(settings.get("answer_seconds", 15)), 5.0, 120.0)
+	questions_per_turn = clampi(int(settings.get("questions_per_turn", 1)), 1, 10)
 	online = true
 	session_code = code
 	GameApi.session_code = code
@@ -91,6 +99,8 @@ func start_session() -> bool:
 	session_id = "SESSION_" + Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	current_group = 0
 	current_question = 0
+	block_start = 0
+	skipped.clear()
 	paused = false
 	session_active = true
 	start_round()
@@ -99,9 +109,6 @@ func start_session() -> bool:
 func start_round() -> void:
 	if not session_active:
 		return
-	if current_group >= groups.size():
-		current_group = 0
-		current_question += 1
 	if current_question >= total_questions:
 		finish_session(true)
 		return
@@ -125,17 +132,38 @@ func complete_round() -> void:
 	round_in_progress = false
 	accepting_answers = false
 	round_completed.emit()
-	current_group += 1
+	_advance()
 	start_round()
 
+## Skipping a question skips it for every group.
 func skip_question() -> void:
 	if not session_active:
 		return
 	round_in_progress = false
 	accepting_answers = false
-	current_group = 0
-	current_question += 1
+	skipped[current_question] = true
+	_advance()
 	start_round()
+
+## Next round: the same group keeps going until it has answered `questions_per_turn`
+## questions, then the next group comes up. After the last group, the next block begins.
+## With 1 question per turn this is exactly the old rotation.
+func _advance() -> void:
+	current_question += 1
+	while true:
+		var block_end := mini(block_start + questions_per_turn, total_questions)
+		while current_question < block_end and skipped.has(current_question):
+			current_question += 1
+		if current_question < block_end:
+			return
+		current_group += 1
+		current_question = block_start
+		if current_group >= groups.size():
+			current_group = 0
+			block_start += questions_per_turn
+			current_question = block_start
+			if block_start >= total_questions:
+				return   # start_round() ends the session
 
 func end_session() -> void:
 	if session_active:

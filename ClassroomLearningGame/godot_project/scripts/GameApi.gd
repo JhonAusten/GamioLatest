@@ -50,6 +50,7 @@ func join_session(code: String) -> Dictionary:
 		"students": roster.get("students", []),
 		"questions": quiz.get("questions", []),
 		"theme": quiz.get("theme", "Quiz"),
+		"settings": quiz.get("settings", {}),
 	}
 
 func latest_session() -> Dictionary:

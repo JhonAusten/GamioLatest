@@ -49,6 +49,14 @@
           </select>
         </div>
       </div>
+      <div class="field-wrap" style="margin-top:14px; max-width:260px;">
+        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:8px;" for="seconds_per_question">Time per question</label>
+        <select class="dash-select" id="seconds_per_question" name="seconds_per_question">
+          {% for s in seconds_choices %}
+            <option value="{{ s }}" {% if s == quiz.seconds_per_question %}selected{% endif %}>{{ s }} seconds</option>
+          {% endfor %}
+        </select>
+      </div>
       <div class="dash-subtitle" style="margin-top:10px;">A session can only use a quiz whose category matches the class (Preschool class: Preschool quizzes). Changes apply when you press Save draft or {% if quiz.is_published %}Republish{% else %}Publish to game{% endif %}.</div>
     </div>
     {% for question in questions %}

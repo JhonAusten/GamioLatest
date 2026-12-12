@@ -5,7 +5,7 @@ import string
 import pymysql
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
-from constants import COLOR_PALETTE, FEMALE_FACES, GRADE_LEVELS, MALE_FACES
+from constants import COLOR_PALETTE, FEMALE_FACES, GRADE_LEVELS, MALE_FACES, PER_TURN_CHOICES, PER_TURN_CHOICES
 from db import execute, query, transaction
 from security import login_required
 from utils import add_class_fields, grade_order
@@ -94,7 +94,7 @@ def class_detail(class_id):
         "ORDER BY created_at DESC", (g.teacher["id"], school_class["level_group"]))
 
     sessions = query(
-        "SELECT DISTINCT gs.id, gs.code, gs.created_at, q.title AS quiz_title "
+        "SELECT DISTINCT gs.id, gs.code, gs.created_at, gs.questions_per_turn, q.title AS quiz_title "
         "FROM game_sessions gs JOIN quizzes q ON q.id = gs.quiz_id "
         "JOIN session_students ss ON ss.session_id = gs.id JOIN students st ON st.id = ss.student_id "
         "WHERE gs.teacher_id=%s AND gs.is_active=1 AND st.class_id=%s ORDER BY gs.created_at DESC",
@@ -102,7 +102,7 @@ def class_detail(class_id):
 
     return render_template(
         "class_detail.html", school_class=school_class, roster=roster, form_values=form_values,
-        quizzes=quizzes, active_sessions=sessions)
+        quizzes=quizzes, active_sessions=sessions, per_turn_choices=PER_TURN_CHOICES)
 
 
 @bp.route("/classes/<int:class_id>/students/<int:student_id>/remove/", methods=["POST"])
@@ -143,12 +143,17 @@ def start_session(class_id):
         flash("Add students to this class before starting a session.", "error")
         return back
 
+    per_turn = request.form.get("questions_per_turn", 1, type=int)
+    if per_turn not in PER_TURN_CHOICES:
+        per_turn = 1
+
     for _ in range(10):  # retry in the unlikely event of a code collision
         code = _new_code()
         try:
             with transaction() as cur:
-                cur.execute("INSERT INTO game_sessions (teacher_id, quiz_id, code) VALUES (%s, %s, %s)",
-                            (g.teacher["id"], quiz["id"], code))
+                cur.execute("INSERT INTO game_sessions (teacher_id, quiz_id, code, questions_per_turn) "
+                            "VALUES (%s, %s, %s, %s)",
+                            (g.teacher["id"], quiz["id"], code, per_turn))
                 session_id = cur.lastrowid
                 cur.executemany("INSERT INTO session_students (session_id, student_id) VALUES (%s, %s)",
                                 [(session_id, s["id"]) for s in students])

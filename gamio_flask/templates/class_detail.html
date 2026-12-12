@@ -52,8 +52,14 @@
             <option value="" disabled selected>No published {{ school_class.level_group }} quizzes yet</option>
           {% endfor %}
         </select>
+        <select name="questions_per_turn" class="dash-select" style="width:auto; min-width:230px;">
+          {% for n in per_turn_choices %}
+            <option value="{{ n }}" {% if n == (current_teacher.pref_per_turn or 1) %}selected{% endif %}>{{ n }} question{{ n|pluralize }} per turn</option>
+          {% endfor %}
+        </select>
         <button class="dash-btn-add" style="margin-top:0;" type="submit" {% if not quizzes or not roster %}disabled{% endif %}>&#9654; Start session</button>
       </div>
+      <div class="muted" style="margin-top:10px;">Each group of 4 answers this many questions in a row before the next group comes up. More questions per turn means fewer students walking back and forth.</div>
     </form>
 
     {% if active_sessions %}

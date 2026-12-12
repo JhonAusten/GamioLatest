@@ -10,7 +10,7 @@ bp = Blueprint("api", __name__)
 # ---------------------------------------------------------------- helpers
 def _session(code):
     return query(
-        "SELECT gs.*, q.title AS quiz_title FROM game_sessions gs JOIN quizzes q ON q.id = gs.quiz_id "
+        "SELECT gs.*, q.title AS quiz_title, q.seconds_per_question FROM game_sessions gs JOIN quizzes q ON q.id = gs.quiz_id "
         "WHERE gs.code=%s AND gs.is_active=1", (str(code).upper(),), one=True)
 
 
@@ -56,7 +56,12 @@ def session_questions(code):
         q["options"].append(r["otext"])
     for q in questions:
         q.pop("_found")
-    return jsonify({"theme": session_row["quiz_title"], "questions": questions})
+    return jsonify({
+        "theme": session_row["quiz_title"],
+        "settings": {"answer_seconds": session_row["seconds_per_question"],
+                     "questions_per_turn": session_row["questions_per_turn"]},
+        "questions": questions,
+    })
 
 
 @bp.route("/api/session/<code>/roster/")

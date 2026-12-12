@@ -20,15 +20,11 @@
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="account">
-      <div class="add-student-grid">
+      <div class="add-student-grid" style="grid-template-columns:1fr;">
         <div class="field-wrap">
-          <label class="profile-label" for="full_name">Full name</label>
+          <label class="profile-label" for="full_name">Name</label>
           <input class="dash-input" id="full_name" name="full_name" required
                  value="{{ (current_teacher.first_name ~ ' ' ~ current_teacher.last_name)|trim }}">
-        </div>
-        <div class="field-wrap">
-          <label class="profile-label" for="class_name">Class / Section</label>
-          <input class="dash-input" id="class_name" name="class_name" required value="{{ current_teacher.class_name }}">
         </div>
       </div>
       <div class="field-wrap" style="margin-top:14px; max-width:420px;">

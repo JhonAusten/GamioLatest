@@ -2,7 +2,7 @@ from flask import Blueprint, flash, g, redirect, render_template, request, url_f
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from constants import NUM_QUESTION_CHOICES, PER_TURN_CHOICES, SECONDS_CHOICES
-from db import execute
+from db import execute, query
 from security import login_required
 from utils import split_name
 
@@ -16,14 +16,15 @@ def profile():
         action = request.form.get("action")
         tid = g.teacher["id"]
         if action == "account":
-            full_name = request.form.get("full_name", "").strip()
-            class_name = request.form.get("class_name", "").strip()
-            if not full_name or not class_name:
-                flash("Name and class/section can't be empty.", "error")
+            full_name = " ".join(request.form.get("full_name", "").split())
+            if not full_name:
+                flash("Name can't be empty.", "error")
+            elif query("SELECT id FROM teachers WHERE id<>%s AND (username=%s OR "
+                       "TRIM(CONCAT(first_name, ' ', last_name))=%s)", (tid, full_name, full_name), one=True):
+                flash("Another account already uses that name.", "error")
             else:
                 first, last = split_name(full_name)
-                execute("UPDATE teachers SET first_name=%s, last_name=%s, class_name=%s WHERE id=%s",
-                        (first, last, class_name, tid))
+                execute("UPDATE teachers SET first_name=%s, last_name=%s WHERE id=%s", (first, last, tid))
                 flash("Profile saved.", "success")
         elif action == "password":
             new = request.form.get("new_password", "")

@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS teachers (
     first_name    VARCHAR(150) NOT NULL DEFAULT '',
     last_name     VARCHAR(150) NOT NULL DEFAULT '',
     class_name    VARCHAR(120) NOT NULL DEFAULT '',
+    pref_questions INT NOT NULL DEFAULT 15,
+    pref_seconds   INT NOT NULL DEFAULT 15,
+    pref_per_turn  INT NOT NULL DEFAULT 1,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_teachers_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -61,6 +64,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
     level_group     VARCHAR(20)  NOT NULL,
     source_filename VARCHAR(255) NOT NULL DEFAULT '',
     source_file     VARCHAR(255) NULL,
+    seconds_per_question INT NOT NULL DEFAULT 15,
     is_published    TINYINT(1)   NOT NULL DEFAULT 0,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_quizzes_teacher (teacher_id),
@@ -104,6 +108,7 @@ CREATE TABLE IF NOT EXISTS game_sessions (
     quiz_id    INT NOT NULL,
     code       VARCHAR(8) NOT NULL UNIQUE,
     is_active  TINYINT(1) NOT NULL DEFAULT 1,
+    questions_per_turn INT NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ended_at   DATETIME NULL,
     CONSTRAINT fk_session_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE,

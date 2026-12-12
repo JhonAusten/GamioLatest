@@ -9,7 +9,6 @@ const COLUMNS := [
 	{"title": "Correct", "width": 90},
 	{"title": "Incorrect", "width": 100},
 	{"title": "No response", "width": 120},
-	{"title": "Accuracy", "width": 100},
 	{"title": "Answered", "width": 100},
 ]
 
@@ -66,7 +65,6 @@ func _ready() -> void:
 			str(entry["correct"]),
 			str(entry["incorrect"]),
 			str(entry["no_response"]),
-			"%d%%" % entry["accuracy"],
 			"%d/%d" % [entry["answered"], SessionManager.total_questions],
 		], false))
 

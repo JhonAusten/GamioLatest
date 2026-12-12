@@ -2041,3 +2041,63 @@ body.home-body{
 .profile-buttons{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
 .profile-buttons .profile-label{ min-width:90px; }
 .quiz-actions{ flex-wrap:wrap; }
+
+/* ===== Dark mode fixes: text that was hard-coded dark ===== */
+[data-theme="dark"] .home-shell .hero h1,
+[data-theme="dark"] .auth-card h2,
+[data-theme="dark"] .modal h3,
+[data-theme="dark"] .q-text,
+[data-theme="dark"] .home-shell .student-name,
+[data-theme="dark"] .home-shell .student-pts{ color:var(--text); }
+[data-theme="dark"] .home-shell .hero p{ color:var(--muted); }
+
+/* green text becomes a light green so it stays readable */
+[data-theme="dark"] .home-shell .eyebrow,
+[data-theme="dark"] .dash-action-btn.btn-secondary,
+[data-theme="dark"] .gen-banner .msg,
+[data-theme="dark"] .gen-actions .edit-btn,
+[data-theme="dark"] .save-btn,
+[data-theme="dark"] .q-num,
+[data-theme="dark"] .q-btn-edit,
+[data-theme="dark"] .file-chip-name,
+[data-theme="dark"] .file-chip-close{ color:#7FD8B7; }
+[data-theme="dark"] .gen-banner .file{ color:var(--muted); }
+[data-theme="dark"] .gen-actions .discard-btn,
+[data-theme="dark"] .q-btn-delete,
+[data-theme="dark"] .q-delete:hover,
+[data-theme="dark"] .char-delete-btn:hover{ color:var(--red); }
+[data-theme="dark"] a.quiz-link{ color:#7FB6E6; }
+
+/* top student row: warm dark gold instead of the light tan box */
+[data-theme="dark"] .leaderboard-row.gold-row{ background:#4F3F1C; }
+[data-theme="dark"] .leaderboard-row.gold-row .student-name,
+[data-theme="dark"] .leaderboard-row.gold-row .student-pts{ color:#FFE9B8; }
+
+/* "Doing great" / "Needs support" boxes (includes the inline-styled "No data yet" text) */
+[data-theme="dark"] .perf-block.great .title,
+[data-theme="dark"] .perf-block.great .perf-row,
+[data-theme="dark"] .perf-block.great .perf-row span{ color:var(--great-text) !important; }
+[data-theme="dark"] .perf-block.support .title,
+[data-theme="dark"] .perf-block.support .perf-row,
+[data-theme="dark"] .perf-block.support .perf-row span{ color:var(--support-text) !important; }
+
+/* ===== Theme button ===== */
+.theme-btn{
+  width:48px; height:48px; border-radius:14px; border:1.5px solid var(--border);
+  background:var(--card); font-size:26px; line-height:1; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+  transition:transform .15s ease, border-color .15s ease;
+}
+.theme-btn:hover{ transform:scale(1.08); border-color:var(--green); }
+.theme-btn .icon-sun{ display:none; }
+[data-theme="dark"] .theme-btn .icon-moon{ display:none; }
+[data-theme="dark"] .theme-btn .icon-sun{ display:inline; }
+.nav-wrap .icon-btn{ width:48px; height:48px; }
+.nav-wrap .icon-btn svg{ width:28px; height:28px; }
+
+/* floating version on pages without the header menu (home, sign in, sign up, forgot password) */
+.theme-fab{
+  position:fixed; right:24px; bottom:24px; z-index:150;
+  width:64px; height:64px; border-radius:50%; font-size:32px; box-shadow:var(--shadow);
+}
+body:has(.nav-wrap) .theme-fab{ display:none; }

@@ -25,6 +25,10 @@
   </div>
 </div>
 
+<button type="button" class="theme-btn theme-fab" onclick="toggleTheme()" title="Dark / light mode" aria-label="Toggle dark mode">
+  <span class="icon-moon">&#127769;</span><span class="icon-sun">&#9728;&#65039;</span>
+</button>
+
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}
     <div class="toast {{ category }}" data-toast>{{ message }}</div>

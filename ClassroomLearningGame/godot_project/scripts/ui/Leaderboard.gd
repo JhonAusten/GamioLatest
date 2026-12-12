@@ -23,10 +23,6 @@ func _ready() -> void:
 	root.add_child(top)
 	top.add_child(UI.title("Leaderboard", 50))
 	top.add_child(UI.spacer())
-	if SessionManager.last_saved_path != "":
-		var folder := UI.button("Open results folder")
-		folder.pressed.connect(func(): OS.shell_open(ProjectSettings.globalize_path(SessionManager.RESULTS_DIR)))
-		top.add_child(folder)
 	var menu := UI.button("Main menu", true)
 	menu.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/MainMenu.tscn"))
 	top.add_child(menu)

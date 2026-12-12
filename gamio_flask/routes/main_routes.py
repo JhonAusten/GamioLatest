@@ -1,14 +1,17 @@
+import csv
+import io
 import uuid
+from datetime import datetime
 from pathlib import Path
 
-from flask import (Blueprint, current_app, flash, g, redirect, render_template,
+from flask import (Blueprint, Response, current_app, flash, g, redirect, render_template,
                    request, session, url_for)
 
 import ai_quiz
 from constants import LEVEL_GROUPS, NUM_QUESTION_CHOICES, PASSING_SCORE, SECONDS_CHOICES
 from db import execute, query, transaction
 from security import login_required
-from utils import round_avg
+from utils import date_filter, round_avg
 
 bp = Blueprint("main", __name__)
 
@@ -285,7 +288,12 @@ def scoreboard():
         if level in LEVEL_GROUPS:
             accordion[level] = not accordion.get(level, False)
             session["quiz_accordion"] = accordion
-        return redirect(url_for("main.scoreboard"))
+        return redirect(url_for("main.scoreboard", **request.args.to_dict()))
+
+    date_sql, date_args, date_from, date_to = date_filter("a.played_at")
+    search = request.args.get("search", "").strip()
+    search_sql = " AND q.title LIKE %s" if search else ""
+    search_args = [f"%{search}%"] if search else []
 
     sections = []
     for level in LEVEL_GROUPS:
@@ -295,15 +303,15 @@ def scoreboard():
             "AVG(a.score) AS avg_score, COALESCE(SUM(a.score < %s), 0) AS wrong_count, "
             "(SELECT COUNT(*) FROM questions qs WHERE qs.quiz_id = q.id) AS question_count, "
             "(SELECT COUNT(*) FROM game_sessions gs WHERE gs.quiz_id = q.id AND gs.is_active = 1) AS active_sessions "
-            "FROM quizzes q LEFT JOIN quiz_attempts a ON a.quiz_id = q.id "
-            "WHERE q.teacher_id=%s AND q.level_group=%s "
+            "FROM quizzes q LEFT JOIN quiz_attempts a ON a.quiz_id = q.id" + date_sql + " "
+            "WHERE q.teacher_id=%s AND q.level_group=%s" + search_sql + " "
             "GROUP BY q.id, q.title, q.subject, q.is_published, q.created_at ORDER BY q.created_at DESC, q.id DESC",
-            (PASSING_SCORE, g.teacher["id"], level))
+            (PASSING_SCORE, *date_args, g.teacher["id"], level, *search_args))
         for r in rows:
             r["average_score"] = round_avg(r["avg_score"])
             r["wrong_count"] = int(r["wrong_count"])
         sections.append({"level": level, "rows": rows, "count": len(rows), "is_open": accordion.get(level, False)})
-    return render_template("scoreboard.html", sections=sections)
+    return render_template("scoreboard.html", sections=sections, date_from=date_from, date_to=date_to, search=search)
 
 
 @bp.route("/quizzes/<int:quiz_id>/delete/", methods=["POST"])
@@ -324,3 +332,45 @@ def delete_quiz(quiz_id):
         session.pop("ready_quiz_id", None)
     flash(f"\"{quiz['title']}\" was deleted.", "info")
     return redirect(url_for("main.scoreboard"))
+# ================================================================ export
+def _results_csv(quiz_id=None, filename="gamio-results"):
+    date_sql, date_args, _, _ = date_filter("a.played_at")
+    sql = ("SELECT q.title AS quiz, q.level_group, COALESCE(CONCAT(c.grade, ' - ', c.section), '') AS class_name, "
+           "s.name AS student, a.score, a.played_at "
+           "FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id JOIN students s ON s.id = a.student_id "
+           "LEFT JOIN school_classes c ON c.id = s.class_id WHERE q.teacher_id=%s")
+    args = [g.teacher["id"]]
+    if quiz_id:
+        sql += " AND q.id=%s"
+        args.append(quiz_id)
+    sql += date_sql + " ORDER BY q.title, a.played_at DESC, s.name"
+    rows = query(sql, args + date_args)
+
+    buf = io.StringIO()
+    buf.write("\ufeff")   # so Excel reads names with accents correctly
+    out = csv.writer(buf)
+    out.writerow(["Quiz", "Level", "Class", "Student", "Score (%)", "Result", "Date played"])
+    for r in rows:
+        out.writerow([r["quiz"], r["level_group"], r["class_name"], r["student"], r["score"],
+                      "Great" if r["score"] >= PASSING_SCORE else "Needs Support",
+                      r["played_at"].strftime("%Y-%m-%d %H:%M")])
+    stamp = datetime.now().strftime("%Y-%m-%d")
+    return Response(buf.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}-{stamp}.csv"'})
+
+
+@bp.route("/quizzes/export/")
+@login_required
+def export_all():
+    return _results_csv(None, "gamio-all-quizzes")
+
+
+@bp.route("/quizzes/<int:quiz_id>/export/")
+@login_required
+def export_quiz(quiz_id):
+    quiz = _own_quiz(quiz_id)
+    if not quiz:
+        flash("Quiz not found.", "error")
+        return redirect(url_for("main.scoreboard"))
+    safe = "".join(ch if ch.isalnum() else "-" for ch in quiz["title"])[:40].strip("-") or "quiz"
+    return _results_csv(quiz_id, f"gamio-{safe}")

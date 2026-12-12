@@ -11,14 +11,19 @@
 <div class="card dashboard-card">
   <div class="dash-head" style="margin-bottom: 22px;">
     <div class="dash-head-left">
-      <h1 class="dash-title" style="margin: 0; font-size: 22px; font-weight: 800; color: #111827;">Quizzes</h1>
+      <h1 class="dash-title" style="margin: 0; font-size: 22px; font-weight: 800;">Quizzes</h1>
+    </div>
+    <div class="dash-head-actions">
+      <a class="btn btn-primary" href="{{ url_for('main.export_all', **request.args.to_dict()) }}">&#11015; Export all quizzes (CSV)</a>
     </div>
   </div>
+  {% set show_search = true %}
+  {% include "partials/filters.html" %}
 
   <div class="quiz-sections-list">
     {% for section in sections %}
       <div class="quiz-section-item">
-        <form method="post" style="margin: 0; display: inline-block;">
+        <form method="post" action="{{ request.full_path.rstrip('?') }}" style="margin: 0; display: inline-block;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="action" value="toggle">
           <input type="hidden" name="level" value="{{ section.level }}">
@@ -60,6 +65,7 @@
                   </div>
                   <div class="quiz-actions">
                     <a class="q-btn q-btn-edit" href="{{ url_for('main.edit_questions', quiz_id=q.id) }}">Edit</a>
+                    <a class="q-btn q-btn-edit" href="{{ url_for('main.export_quiz', quiz_id=q.id, **request.args.to_dict()) }}">Export</a>
                     {% set msg = 'Delete "' ~ q.title ~ '"?\n\nThis also removes its ' ~ q.question_count ~ ' question(s)' ~ (' and ' ~ q.total_attempts ~ ' recorded student score(s)' if q.total_attempts else '') ~ (', and stops the active game session(s) that use it' if q.active_sessions else '') ~ '.\n\nThis cannot be undone.' %}
                     <form method="post" action="{{ url_for('main.delete_quiz', quiz_id=q.id) }}" data-msg="{{ msg }}" onsubmit="return confirm(this.dataset.msg)">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

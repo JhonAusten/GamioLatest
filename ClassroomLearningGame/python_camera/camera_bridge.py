@@ -141,10 +141,12 @@ def run_cameras(config, sender, parent_pid, preview):
     show_feed = bool(feed.get("enabled", True))
     feed_sender = Sender(config.get("udp_host", "127.0.0.1"), int(feed.get("port", PREVIEW_PORT)))
     feed_gap = 0.7 / max(1, int(feed.get("fps", 15)))   # 0.7: the loop reads two cameras in turn, so be generous
-    feed_width = int(feed.get("width", 192))
+    feed_width = int(feed.get("width", 240))
     feed_quality = int(feed.get("jpeg_quality", 60))
-    feed_aspect = float(feed.get("aspect", 2.0))
+    feed_aspect = float(feed.get("aspect", 0.75))      # width:height of the picture; 0.75 = tall, almost the whole zone
     feed_focus = float(feed.get("focus_y", 0.35))
+    feed_mirror = bool(feed.get("mirror", False))      # true = left and right swapped, like a mirror
+    feed_upside_down = bool(feed.get("upside_down", False))   # true = turned around 180 degrees
     last_feed = {}
     trackers = {}
     for cam in config["cameras"]:
@@ -185,7 +187,10 @@ def run_cameras(config, sender, parent_pid, preview):
                         if picture is not None and picture.size:
                             small = cv2.resize(picture, (feed_width, max(1, int(feed_width / feed_aspect))),
                                                interpolation=cv2.INTER_AREA)
-                            small = cv2.flip(small, 1)   # mirror view, like looking in a mirror
+                            if feed_upside_down:
+                                small = cv2.rotate(small, cv2.ROTATE_180)
+                            if feed_mirror:
+                                small = cv2.flip(small, 1)
                             ok, jpeg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, feed_quality])
                             if ok:
                                 feed_sender.send_bytes(bytes([ZONE_IDS.index(zone_id)]) + jpeg.tobytes())

@@ -17,8 +17,6 @@ enum Phase { IDLE, READY, ANSWERING, REVEAL }
 
 const VO_WAIT_CAP := 10.0   # never wait longer than this for a voice line to finish
 const DIMMED := Color(1, 1, 1, 0.55)
-const FEED_WANTED := 100.0       # height the camera pictures like to have above the animals
-const MIN_ANIMAL_HEIGHT := 270.0 # animals never shrink below this to make room for them
 
 var phase: Phase = Phase.IDLE
 var phase_left := 0.0
@@ -199,12 +197,9 @@ func _align_meadow() -> void:
 	var target := clampf((stage_bottom - 150.0) / size.y, 0.3, 0.9)
 	if absf(target - meadow.horizon) > 0.001:
 		meadow.horizon = target
-	# camera pictures: they use the free height above the animals; when the screen is tight
-	# (two rows of long answers) the animals get a little shorter so the pictures still fit
-	var body := clampf(stage.size.y - FEED_WANTED - 8.0, MIN_ANIMAL_HEIGHT, StudentAnimal.MIN_SIZE.y)
+	# the camera pictures fill the play area behind the animals
 	for animal in animals.values():
-		animal.set_body_height(body)
-		animal.set_feed_height(stage.size.y - body - 8.0)
+		animal.set_feed_area(stage.global_position.y)
 
 # ------------------------------------------------------------------ rounds
 func _on_round_started(group_number: int, question_number: int) -> void:

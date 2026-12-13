@@ -6,10 +6,12 @@
   "camera_preview": {
     "enabled": true,
     "fps": 15,
-    "width": 192,
+    "width": 240,
     "jpeg_quality": 60,
-    "aspect": 2.0,
-    "focus_y": 0.35
+    "aspect": 0.75,
+    "focus_y": 0.35,
+    "mirror": false,
+    "upside_down": false
   },
   "cameras": [
     {

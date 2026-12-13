@@ -2,14 +2,14 @@ extends Control
 
 const UI = preload("res://scripts/ui/UI.gd")
 
+const CAMERA_WAIT_SECONDS := 20.0   # how long to wait for the cameras to start after "Join and start"
+
 var server_input: LineEdit
 var code_input: LineEdit
 var join_button: Button
 var status_label: Label
 var students_label: Label
 var questions_label: Label
-var camera_label: Label
-var bridge_button: Button
 var results_button: Button
 var _auto_code := ""     # the last session code this menu found by itself
 var _joining := false
@@ -63,24 +63,11 @@ func _ready() -> void:
 	join_button = UI.button("Join and start", true, Vector2(180, 52))
 	join_button.pressed.connect(_on_join_pressed)
 	code_row.add_child(join_button)
+	online_col.add_child(UI.label("The cameras start by themselves when you join, and stop when the session ends.", 15, UI.MUTED))
 	status_label = UI.label("", 15, UI.RED, true)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.visible = false
 	online_col.add_child(status_label)
-
-	# ---- cameras
-	var cam_panel := UI.panel()
-	column.add_child(cam_panel)
-	var cam_col := VBoxContainer.new()
-	cam_col.add_theme_constant_override("separation", 8)
-	cam_panel.add_child(cam_col)
-	cam_col.add_child(UI.label("Cameras", 22, UI.GREEN, true))
-	camera_label = UI.label("", 16)
-	camera_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cam_col.add_child(camera_label)
-	bridge_button = UI.button("Start camera program", false, Vector2(0, 44))
-	bridge_button.pressed.connect(_on_bridge_pressed)
-	cam_col.add_child(bridge_button)
 
 	# ---- offline practice: developer tool, hidden in an exported game
 	if UI.is_dev_build():
@@ -119,7 +106,6 @@ func _ready() -> void:
 	quit_button.pressed.connect(func(): get_tree().quit())
 	bottom.add_child(quit_button)
 
-	CameraManager.connection_changed.connect(_on_connection_changed)
 	_refresh()
 	_find_latest_session()
 	var poll := Timer.new()          # look for a newly started session every 3 seconds
@@ -127,13 +113,6 @@ func _ready() -> void:
 	poll.timeout.connect(_find_latest_session)
 	add_child(poll)
 	poll.start()
-
-func _exit_tree() -> void:
-	if CameraManager.connection_changed.is_connected(_on_connection_changed):
-		CameraManager.connection_changed.disconnect(_on_connection_changed)
-
-func _process(_delta: float) -> void:
-	_update_camera_text()   # camera health changes every second
 
 ## Finds the session the teacher just started on the dashboard, so the code is never typed or pasted.
 func _find_latest_session() -> void:
@@ -167,66 +146,64 @@ func _refresh() -> void:
 			questions_label.text = "Local questions: %d" % QuestionManager.questions.size()
 			questions_label.add_theme_color_override("font_color", UI.TEXT)
 	results_button.disabled = not ScoreManager.has_data()
-	_update_camera_text()
-
-func _update_camera_text() -> void:
-	if CameraManager.connected:
-		var parts: Array = []
-		for key in CameraManager.camera_status:
-			parts.append("Camera %s: %s" % [key, "OK" if CameraManager.camera_status[key] else "NO PICTURE"])
-		var prefix := "Camera program running (SIMULATED)" if CameraManager.bridge_simulated else "Camera program running"
-		camera_label.text = prefix + ("  -  " + "   ".join(parts) if not parts.is_empty() else "")
-		var good := CameraManager.all_cameras_ok() or CameraManager.bridge_simulated
-		camera_label.add_theme_color_override("font_color", UI.GREEN if good else UI.AMBER)
-		bridge_button.text = "Stop camera program"
-		bridge_button.disabled = false
-	elif CameraManager.is_bridge_running():
-		camera_label.text = "Camera program starting..."
-		camera_label.add_theme_color_override("font_color", UI.MUTED)
-		bridge_button.text = "Stop camera program"
-		bridge_button.disabled = false
-	else:
-		camera_label.text = "Camera program not running."
-		if UI.is_dev_build():
-			camera_label.text += " (editor: answer with the A, B, C, D keys)"
-		camera_label.add_theme_color_override("font_color", UI.MUTED)
-		bridge_button.text = "Start camera program"
-		bridge_button.disabled = false
-
-func _on_connection_changed(_is_connected: bool) -> void:
-	_update_camera_text()
-
-func _on_bridge_pressed() -> void:
-	if CameraManager.is_bridge_running():
-		CameraManager.stop_bridge()
-		CameraManager.connected = false
-		CameraManager.camera_status.clear()
-		return
-	var problem := CameraManager.launch_bridge(false)
-	if problem != "":
-		_show_error(problem)
 
 func _show_error(message: String) -> void:
 	status_label.add_theme_color_override("font_color", UI.RED)
 	status_label.text = message
 	status_label.visible = message != ""
 
+func _show_progress(message: String) -> void:
+	status_label.add_theme_color_override("font_color", UI.MUTED)
+	status_label.text = message
+	status_label.visible = true
+
 func _on_join_pressed() -> void:
 	_show_error("")
 	_joining = true
 	join_button.disabled = true
-	status_label.add_theme_color_override("font_color", UI.MUTED)
-	status_label.text = "Connecting to the dashboard..."
-	status_label.visible = true
+	_show_progress("Connecting to the dashboard...")
 	var problem: String = await SessionManager.join_online(code_input.text, server_input.text)
 	if not is_inside_tree():
 		return
+	if problem == "":
+		_show_progress("Starting the cameras... this takes a few seconds.")
+		problem = await _start_cameras()
+		if not is_inside_tree():
+			return
 	join_button.disabled = false
 	_joining = false
 	if problem != "":
 		_show_error(problem)
 		return
+	CameraManager.launch_bridge(false)   # editor only: without cameras, answer with the A, B, C, D keys
 	get_tree().change_scene_to_file("res://scenes/QuizGame.tscn")
+
+## Starts the camera program and waits until it reports in. Returns "" when the cameras are
+## ready, otherwise a message for the teacher (and the camera program is stopped again).
+func _start_cameras() -> String:
+	var problem := CameraManager.launch_bridge(false)
+	if problem != "":
+		return problem
+	var waited := 0.0
+	while not CameraManager.bridge_simulated and (not CameraManager.connected or CameraManager.camera_status.is_empty()):
+		if not CameraManager.is_bridge_running():
+			CameraManager.shutdown_cameras()
+			return "The camera program stopped. Check that the camera program is installed, then press Join and start again."
+		if waited >= CAMERA_WAIT_SECONDS:
+			CameraManager.shutdown_cameras()
+			return "The cameras did not start. Check that the webcams are plugged in, then press Join and start again."
+		await get_tree().create_timer(0.2).timeout
+		if not is_inside_tree():
+			return ""
+		waited += 0.2
+	var any_ok := CameraManager.bridge_simulated
+	for key in CameraManager.camera_status:
+		if CameraManager.camera_status[key]:
+			any_ok = true
+	if not any_ok:
+		CameraManager.shutdown_cameras()
+		return "No camera could be opened. Check that the webcams are plugged in and not used by another program, then press Join and start again."
+	return ""
 
 func _on_offline_start_pressed() -> void:
 	var problem := SessionManager.check_ready()

@@ -407,7 +407,10 @@ func _on_camera_connection_changed(is_connected: bool) -> void:
 		_cameras_were_live = not CameraManager.bridge_simulated
 		return
 	if _cameras_were_live and SessionManager.session_active:
-		_pause("The camera connection was lost.\nRestart the camera program, then press Resume.", "vo_camera_lost")
+		CameraManager.stop_bridge()
+		var problem := CameraManager.launch_bridge(false)   # try to bring the cameras back by itself
+		var note := "The cameras are restarting. Wait a few seconds, then press Resume." if problem == "" else problem
+		_pause("The camera connection was lost.\n" + note, "vo_camera_lost")
 
 func _on_session_completed(_finished_normally: bool) -> void:
 	phase = Phase.IDLE

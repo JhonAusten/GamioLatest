@@ -144,6 +144,7 @@ func launch_bridge(simulate: bool = false) -> String:
 		return ""
 	if not start_listening():
 		return listen_error
+	_forget_camera_state()   # only a fresh message from the new camera program counts as "connected"
 	var script := find_bridge_script()
 	if script == "":
 		return "Could not find python_camera/camera_bridge.py next to the game."
@@ -155,6 +156,26 @@ func launch_bridge(simulate: bool = false) -> String:
 		bridge_pid = -1
 		return "Could not start Python. Is it installed (and is the python_camera .venv set up)?"
 	return ""
+	
+## Forgets everything the camera program reported (and any messages still waiting in the sockets).
+func _forget_camera_state() -> void:
+	connected = false
+	bridge_simulated = false
+	camera_status.clear()
+	_feed_textures.clear()
+	_feed_time_ms.clear()
+	while udp.is_bound() and udp.get_available_packet_count() > 0:
+		udp.get_packet()
+	while feed_udp.is_bound() and feed_udp.get_available_packet_count() > 0:
+		feed_udp.get_packet()
+
+## Switches the cameras off (when a session ends) and tells the listeners they are gone.
+func shutdown_cameras() -> void:
+	var was_connected := connected
+	stop_bridge()
+	_forget_camera_state()
+	if was_connected:
+		connection_changed.emit(false)
 
 func stop_bridge() -> void:
 	if bridge_pid > 0:

@@ -173,6 +173,7 @@ func finish_session(finished_normally: bool) -> void:
 	session_active = false
 	round_in_progress = false
 	accepting_answers = false
+	CameraManager.shutdown_cameras()   # the quiz is over: the cameras go off by themselves
 	last_saved_path = save_results(finished_normally)
 	if online:
 		_post_results(finished_normally)

@@ -25,6 +25,7 @@ from tracker import ZoneTracker
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ZONE_IDS = ["C1_L", "C1_R", "C2_L", "C2_R"]
+PREVIEW_PORT = 9998   # live pictures of each zone go here (the answers still go to udp_port)
 
 
 def load_config(path):
@@ -58,6 +59,19 @@ def crop_zone(frame, coordinates):
     left, top, right, bottom = coordinates
     return frame[int(top * height):int(bottom * height), int(left * width):int(right * width)]
 
+def feed_crop(roi, aspect, focus_y):
+    """The part of a zone picture to show above the student: a band with the wanted width:height ratio.
+    focus_y: 0 = take the band from the top of the zone, 1 = from the bottom (0.35 = upper middle)."""
+    height, width = roi.shape[:2]
+    if height <= 0 or width <= 0:
+        return None
+    band = int(round(width / aspect))
+    if band <= height:
+        top = int(round((height - band) * focus_y))
+        return roi[top:top + band, :]
+    narrow = int(round(height * aspect))      # zone is wider than the ratio: trim the sides instead
+    left = (width - narrow) // 2
+    return roi[:, left:left + narrow]
 
 class Sender:
     def __init__(self, host, port):
@@ -69,6 +83,12 @@ class Sender:
             self.sock.sendto(json.dumps(payload).encode("utf-8"), self.addr)
         except OSError:
             pass  # Godot not listening yet; just keep going
+
+    def send_bytes(self, data):
+        try:
+            self.sock.sendto(data, self.addr)
+        except OSError:
+            pass
 
 
 def list_cameras():
@@ -87,7 +107,7 @@ def run_simulation(sender, parent_pid):
     while parent_alive(parent_pid):
         now = time.time()
         if now - last_status >= 1.0:
-            sender.send({"type": "status", "simulate": True, "cameras": {"1": True, "2": True}})
+            sender.send({"type": "status", "simulate": True, "preview": False, "cameras": {"1": True, "2": True}})
             last_status = now
         zone = random.choice(ZONE_IDS)
         sender.send({
@@ -116,6 +136,16 @@ def run_cameras(config, sender, parent_pid, preview):
         else:
             print(f"WARNING: camera {cam['camera_id']} (device {cam['device_index']}) could not be opened.")
 
+    # live picture of each student's zone (shown above their animal in the game)
+    feed = config.get("camera_preview", {})
+    show_feed = bool(feed.get("enabled", True))
+    feed_sender = Sender(config.get("udp_host", "127.0.0.1"), int(feed.get("port", PREVIEW_PORT)))
+    feed_gap = 0.7 / max(1, int(feed.get("fps", 15)))   # 0.7: the loop reads two cameras in turn, so be generous
+    feed_width = int(feed.get("width", 192))
+    feed_quality = int(feed.get("jpeg_quality", 60))
+    feed_aspect = float(feed.get("aspect", 2.0))
+    feed_focus = float(feed.get("focus_y", 0.35))
+    last_feed = {}
     trackers = {}
     for cam in config["cameras"]:
         for side in cam["zones"]:
@@ -132,7 +162,7 @@ def run_cameras(config, sender, parent_pid, preview):
             if now - last_status >= 1.0:
                 if not parent_alive(parent_pid):
                     break
-                sender.send({"type": "status", "simulate": False,
+                sender.send({"type": "status", "simulate": False, "preview": show_feed,
                              "cameras": {str(k): v for k, v in camera_ok.items()}})
                 last_status = now
 
@@ -149,6 +179,16 @@ def run_cameras(config, sender, parent_pid, preview):
                 for side, coordinates in cam["zones"].items():
                     zone_id = f"C{camera_id}_{side[0].upper()}"
                     roi = crop_zone(frame, coordinates)
+                    if show_feed and zone_id in ZONE_IDS and now - last_feed.get(zone_id, 0.0) >= feed_gap:
+                        last_feed[zone_id] = now
+                        picture = feed_crop(roi, feed_aspect, feed_focus)
+                        if picture is not None and picture.size:
+                            small = cv2.resize(picture, (feed_width, max(1, int(feed_width / feed_aspect))),
+                                               interpolation=cv2.INTER_AREA)
+                            small = cv2.flip(small, 1)   # mirror view, like looking in a mirror
+                            ok, jpeg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, feed_quality])
+                            if ok:
+                                feed_sender.send_bytes(bytes([ZONE_IDS.index(zone_id)]) + jpeg.tobytes())
                     answer, quality, box = detect_card(roi)
                     result = trackers[zone_id].update(answer, quality)
                     if result is not None:

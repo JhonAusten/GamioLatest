@@ -3,6 +3,14 @@
   "udp_port": 9999,
   "stable_frames": 8,
   "absent_frames": 5,
+  "camera_preview": {
+    "enabled": true,
+    "fps": 15,
+    "width": 192,
+    "jpeg_quality": 60,
+    "aspect": 2.0,
+    "focus_y": 0.35
+  },
   "cameras": [
     {
       "camera_id": 1,

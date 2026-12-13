@@ -113,6 +113,7 @@ func _build_ui() -> void:
 	stage_margin.add_child(stage)
 	for zone_id in CameraManager.ZONE_IDS:
 		var student := StudentAnimal.new()
+		student.zone_id = zone_id
 		stage.add_child(student)
 		animals[zone_id] = student
 
@@ -196,6 +197,9 @@ func _align_meadow() -> void:
 	var target := clampf((stage_bottom - 150.0) / size.y, 0.3, 0.9)
 	if absf(target - meadow.horizon) > 0.001:
 		meadow.horizon = target
+	# the camera pictures fill the play area behind the animals
+	for animal in animals.values():
+		animal.set_feed_area(stage.global_position.y)
 
 # ------------------------------------------------------------------ rounds
 func _on_round_started(group_number: int, question_number: int) -> void:
@@ -398,7 +402,10 @@ func _on_camera_connection_changed(is_connected: bool) -> void:
 		_cameras_were_live = not CameraManager.bridge_simulated
 		return
 	if _cameras_were_live and SessionManager.session_active:
-		_pause("The camera connection was lost.\nRestart the camera program, then press Resume.", "vo_camera_lost")
+		CameraManager.stop_bridge()
+		var problem := CameraManager.launch_bridge(false)   # try to bring the cameras back by itself
+		var note := "The cameras are restarting. Wait a few seconds, then press Resume." if problem == "" else problem
+		_pause("The camera connection was lost.\n" + note, "vo_camera_lost")
 
 func _on_session_completed(_finished_normally: bool) -> void:
 	phase = Phase.IDLE

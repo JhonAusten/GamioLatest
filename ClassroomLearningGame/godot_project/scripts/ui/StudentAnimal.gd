@@ -6,6 +6,8 @@ const UI = preload("res://scripts/ui/UI.gd")
 
 const ANIMALS := ["elephant", "giraffe", "monkey_face", "rabbit_face", "lion", "panda",
 	"tiger_face", "frog", "koala", "penguin", "fox", "pig_face"]
+const MIN_SIZE := Vector2(230, 336)
+const FEED_MIN_HEIGHT := 120.0   # below this there is no room for the camera picture, so it is hidden
 const ICONS := {
 	"answered": "check_mark_button",
 	"correct": "sparkles",
@@ -19,6 +21,12 @@ var badge: TextureRect
 var pill: PanelContainer
 var name_label: Label
 var score_label: Label
+var zone_id := ""                 # which camera zone this student stands in (set by QuizGame)
+var feed_frame: PanelContainer
+var feed_picture: TextureRect
+var feed_empty: Label
+var _feed_room := false           # is the camera picture tall enough to show?
+var _feed_top := -1.0e9           # what set_feed_area() last used (so it only re-lays out when it changes)
 
 var lift := 0.0:
 	set(value):
@@ -33,7 +41,7 @@ var _phase := randf() * TAU
 var _tween: Tween
 
 func _init() -> void:
-	custom_minimum_size = Vector2(230, 336)
+	custom_minimum_size = MIN_SIZE
 	size_flags_vertical = Control.SIZE_SHRINK_END
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -88,10 +96,54 @@ func _init() -> void:
 	row.add_child(bubble)
 	_style_pill(Color(1, 1, 1, 0.92), Color(0, 0, 0, 0.10))
 
+	# live camera picture of this student's zone, drawn in the free space above the animal
+	feed_frame = PanelContainer.new()
+var _feed_room := false           # is the camera picture tall enough to show?	feed_frame.add_theme_stylebox_override("panel", UI.box(Color(0.106, 0.165, 0.2, 0.5), 20, Color(1, 1, 1, 0.9), 4, 4))
+	feed_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed_frame.visible = false
+	add_child(feed_frame)
+	move_child(feed_frame, 0)          # first child = drawn first = behind the animal and the name tag
+	feed_frame.anchor_left = 0.5
+var _feed_top := -1.0e9           # what set_feed_area() last used (so it only re-lays out when it changes)
+	feed_frame.anchor_right = 0.5
+	feed_picture = TextureRect.new()
+	feed_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	feed_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	feed_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed_frame.add_child(feed_picture)
+	feed_empty = UI.label("No camera", 16, Color("#C9D6DD"), true)
+	feed_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	feed_empty.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # sit at the top, where the animal does not cover it
+	feed_empty.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
+	feed_empty.add_theme_constant_override("outline_size", 4)
+	feed_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feed_frame.add_child(feed_empty)
+
 func _process(delta: float) -> void:
 	if _bobbing and visible:
 		_time += delta
 		lift = sin(_time * 2.2 + _phase) * 5.0
+	feed_frame.visible = _feed_room and CameraManager.preview_enabled
+	if feed_frame.visible:
+		var picture := CameraManager.get_preview(zone_id)
+		feed_picture.texture = picture
+		feed_empty.visible = picture == null
+
+## QuizGame tells each student where the play area starts (its top edge, in screen coordinates).
+## The camera picture fills everything from there down to this animal's feet, behind the animal.
+func set_feed_area(stage_top: float) -> void:
+	var rect := get_global_rect()
+	var top := stage_top - rect.position.y                           # top of the play area, relative to this animal
+	var bottom := holder.get_global_rect().end.y - rect.position.y   # the animal's feet
+	if is_equal_approx(top, _feed_top) and is_equal_approx(bottom, feed_frame.offset_bottom):
+		return
+	_feed_top = top
+	_feed_room = bottom - top >= FEED_MIN_HEIGHT
+	var half_width := (size.x - 8.0) / 2.0
+	feed_frame.offset_left = -half_width
+	feed_frame.offset_right = half_width
+	feed_frame.offset_top = top
+	feed_frame.offset_bottom = bottom
 
 ## animal_index chooses the picture (the same student always gets the same animal).
 func setup(student_name: String, animal_index: int, score: int) -> void:

@@ -98,13 +98,12 @@ func _init() -> void:
 
 	# live camera picture of this student's zone, drawn in the free space above the animal
 	feed_frame = PanelContainer.new()
-var _feed_room := false           # is the camera picture tall enough to show?	feed_frame.add_theme_stylebox_override("panel", UI.box(Color(0.106, 0.165, 0.2, 0.5), 20, Color(1, 1, 1, 0.9), 4, 4))
+	feed_frame.add_theme_stylebox_override("panel", UI.box(Color(0.106, 0.165, 0.2, 0.5), 20, Color(1, 1, 1, 0.9), 4, 4))
 	feed_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	feed_frame.visible = false
 	add_child(feed_frame)
 	move_child(feed_frame, 0)          # first child = drawn first = behind the animal and the name tag
 	feed_frame.anchor_left = 0.5
-var _feed_top := -1.0e9           # what set_feed_area() last used (so it only re-lays out when it changes)
 	feed_frame.anchor_right = 0.5
 	feed_picture = TextureRect.new()
 	feed_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

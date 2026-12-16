@@ -7,6 +7,7 @@ const UI = preload("res://scripts/ui/UI.gd")
 const ANIMALS := ["elephant", "giraffe", "monkey_face", "rabbit_face", "lion", "panda",
 	"tiger_face", "frog", "koala", "penguin", "fox", "pig_face"]
 const MIN_SIZE := Vector2(230, 336)
+const HIDDEN_ALPHA := 0.22       # how see-through the animals are until the answer is revealed
 const FEED_MIN_HEIGHT := 120.0   # below this there is no room for the camera picture, so it is hidden
 const ICONS := {
 	"answered": "check_mark_button",
@@ -39,6 +40,7 @@ var _bobbing := true
 var _time := 0.0
 var _phase := randf() * TAU
 var _tween: Tween
+var _fade: Tween
 
 func _init() -> void:
 	custom_minimum_size = MIN_SIZE
@@ -98,13 +100,12 @@ func _init() -> void:
 
 	# live camera picture of this student's zone, drawn in the free space above the animal
 	feed_frame = PanelContainer.new()
-var _feed_room := false           # is the camera picture tall enough to show?	feed_frame.add_theme_stylebox_override("panel", UI.box(Color(0.106, 0.165, 0.2, 0.5), 20, Color(1, 1, 1, 0.9), 4, 4))
+	feed_frame.add_theme_stylebox_override("panel", UI.box(Color(0.106, 0.165, 0.2, 0.5), 20, Color(1, 1, 1, 0.9), 4, 4))
 	feed_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	feed_frame.visible = false
 	add_child(feed_frame)
 	move_child(feed_frame, 0)          # first child = drawn first = behind the animal and the name tag
 	feed_frame.anchor_left = 0.5
-var _feed_top := -1.0e9           # what set_feed_area() last used (so it only re-lays out when it changes)
 	feed_frame.anchor_right = 0.5
 	feed_picture = TextureRect.new()
 	feed_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -165,11 +166,19 @@ func _stop_tween() -> void:
 
 func _reset() -> void:
 	_stop_tween()
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+	_fade = null
 	animal.rotation = 0.0
 	animal.scale = Vector2.ONE
-	animal.modulate = Color.WHITE
+	animal.modulate = Color(1, 1, 1, HIDDEN_ALPHA)   # see-through while the students answer, so their camera picture shows
 	badge.visible = false
 	lift = 0.0
+
+## The answer is revealed: the animal fades in (or stays a bit see-through when nobody answered).
+func _reveal(target: Color) -> void:
+	_fade = create_tween()
+	_fade.tween_property(animal, "modulate", target, 0.35)
 
 func _show_badge(kind: String) -> void:
 	badge.texture = load("res://assets/icons/%s.png" % ICONS[kind])
@@ -200,10 +209,11 @@ func show_result(result: Dictionary, points: int, new_score: int) -> void:
 	set_score(new_score)
 	if result.get("no_response", false):
 		_show_badge("none")
-		animal.modulate = Color(1, 1, 1, 0.55)
+		_reveal(Color(1, 1, 1, 0.55))
 		_style_pill(Color("#FFF3D6"), Color("#E0A800"))
 	elif result.get("correct", false):
 		_show_badge("correct")
+		_reveal(Color.WHITE)
 		_style_pill(Color("#CFF2B5"), Color("#35B35F"))
 		_tween = create_tween()
 		for i in 2:
@@ -212,7 +222,7 @@ func show_result(result: Dictionary, points: int, new_score: int) -> void:
 		_float_text("+%d" % points, Color("#2E8B1F"))
 	else:
 		_show_badge("wrong")
-		animal.modulate = Color(0.82, 0.82, 0.88, 1)
+		_reveal(Color(0.82, 0.82, 0.88, 1))
 		_style_pill(Color("#FBE0DE"), Color("#E5484D"))
 		_tween = create_tween()
 		for angle in [0.14, -0.14, 0.10, -0.10, 0.0]:

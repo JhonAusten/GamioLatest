@@ -3,6 +3,13 @@
   "udp_port": 9999,
   "stable_frames": 8,
   "absent_frames": 5,
+  "detection": {
+    "shape_check": true,
+    "relaxed_pass": true,
+    "max_edge_share": 0.10,
+    "min_shape_score": 0.55,
+    "relaxed_shape_score": 0.75
+  },
   "camera_preview": {
     "enabled": true,
     "fps": 15,

@@ -119,7 +119,10 @@ def run_simulation(sender, parent_pid):
 
 def run_cameras(config, sender, parent_pid, preview):
     import cv2
+    import numpy as np
+    import detector
     from detector import detect_card
+    detector.configure(config.get("detection", {}))
 
     backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
     stable = int(config.get("stable_frames", 8))
@@ -203,6 +206,8 @@ def run_cameras(config, sender, parent_pid, preview):
                         h, w = frame.shape[:2]
                         l, t, r, b = coordinates
                         cv2.rectangle(frame, (int(l * w), int(t * h)), (int(r * w) - 1, int(b * h) - 1), (255, 255, 255), 2)
+                        if box is not None:      # outline of the 4-sided card that was recognized
+                            cv2.polylines(frame, [(box + (int(l * w), int(t * h))).astype(np.int32)], True, (0, 255, 0), 3)
                         label = f"{zone_id}: {answer or '-'} ({trackers[zone_id].state})"
                         cv2.putText(frame, label, (int(l * w) + 6, int(t * h) + 22),
                                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)

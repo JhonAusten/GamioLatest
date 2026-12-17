@@ -23,8 +23,8 @@
   "zone_padding": 0.2,
   "cameras": [
     {
-      "camera_id": 0,
-      "device_index": 0,
+      "camera_id": 1,
+      "device_index": 1,
       "width": 1280,
       "height": 720,
       "fourcc": "MJPG",

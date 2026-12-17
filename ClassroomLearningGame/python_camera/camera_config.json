@@ -17,13 +17,13 @@
     "jpeg_quality": 60,
     "aspect": 0.7,
     "focus_y": 0.65,
-    "mirror": false,
+    "mirror": true,
     "upside_down": false
   },
   "zone_padding": 0.2,
   "cameras": [
     {
-      "camera_id": 1,
+      "camera_id": 0,
       "device_index": 0,
       "width": 1280,
       "height": 720,

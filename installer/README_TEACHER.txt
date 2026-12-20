@@ -8,25 +8,29 @@ START
 
 FIRST TIME
   1. Click "Create one" and sign up. If email is not set up, the 6-digit code appears on the screen.
-  2. (Optional) Menu > Settings: paste your Google Gemini key so the AI can write quizzes from your lessons.
+  2. Start Menu > Gamio > "Settings (API key, email - Notepad)". Paste your Google Gemini key after
+     GEMINI_API_KEY= so the AI can write quizzes from your lessons, save the file, then use
+     "Quit Gamio" and start Gamio again. (This file exists once Gamio has been started one time.)
 
 RUN A QUIZ
   1. Dashboard > Upload file: choose your lesson (PDF, DOCX or PPTX). Check the questions, then Publish.
-  2. Manage students: make a class, add the students.
+  2. Dashboard menu (top right) > Manage Class: make a class, add the students.
   3. Open the class, choose the quiz, press Start session. You get a 6-character code.
   4. Click "Game UI" on the dashboard (or open the game). Type the code and press Join and start.
   5. Students stand in their places and raise a colored card:  Red = A,  Blue = B,  Green = C,  Yellow = D.
   Press Escape or Space in the game to pause (Resume / Skip question / End session).
 
-CAMERAS
-  Plug in both webcams BEFORE starting the game, directly into the computer (not a shared hub).
-  In the game main menu, press "Start camera program".
-  Start Menu > Gamio > "Camera test" shows what each camera sees and which card it reads.
-  If the wrong camera is used, Start Menu > Gamio > "Camera settings", change the two device numbers
-  (0, 1, 2 ...), save, and try again.
+CAMERA
+  Plug in the webcam BEFORE starting the game, directly into the computer (not a shared hub).
+  Place it so all four students and their cards are in view: the picture is split into four strips.
+  The camera starts by itself when you press "Join and start" and stops when the session ends.
+  Start Menu > Gamio > "Camera test" shows what the camera sees and which card it reads.
+  If the wrong camera is used (for example the laptop's own), Start Menu > Gamio > "Camera settings",
+  change "device_index" (0, 1, 2 ...), save, and try again.
 
 CLOSE
   Dashboard menu (top right) > "Quit Gamio". This closes the dashboard and its database properly.
+  You can also use Start Menu > Gamio > "Quit Gamio".
 
 WHERE IS MY DATA?
   Everything you create (quizzes, students, scores, settings) is saved on this computer in

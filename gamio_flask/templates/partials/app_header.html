@@ -15,5 +15,13 @@
     <a class="{% if active == 'performance' %}active{% endif %}" href="{{ url_for('reports.performance') }}">Performance Tracker</a>
     <a class="{% if active == 'profile' %}active{% endif %}" href="{{ url_for('profile.profile') }}">Profile</a>
     <a href="{{ url_for('auth.logout') }}">Logout</a>
+    {% if config.SHUTDOWN_HOOK %}
+    <a href="#" onclick="event.preventDefault(); if (confirm('Close Gamio? Your quizzes, students and scores are saved.')) document.getElementById('quit-form').submit();">Quit Gamio</a>
+    {% endif %}
   </div>
+  {% if config.SHUTDOWN_HOOK %}
+  <form id="quit-form" method="post" action="{{ url_for('system.quit_gamio') }}" style="display:none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  </form>
+  {% endif %}
 </div>

@@ -38,9 +38,9 @@ def create_app():
     app.add_template_filter(timesince, "timesince")
 
     from routes import (api_routes, auth_routes, classes_routes, game_routes, main_routes,
-                        profile_routes, reports_routes)
+                        profile_routes, reports_routes, system_routes)
     for module in (auth_routes, main_routes, classes_routes, reports_routes, api_routes, game_routes,
-                   profile_routes):
+                   profile_routes, system_routes):
         app.register_blueprint(module.bp)
 
     @app.errorhandler(400)

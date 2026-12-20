@@ -50,11 +50,17 @@ Name: "{autoprograms}\Gamio\Quick start guide"; Filename: "{app}\README_TEACHER.
 Name: "{autoprograms}\Gamio\Camera test (shows what the cameras see)"; Filename: "{app}\Game\python_camera\camera_bridge.exe"; Parameters: "--preview"; WorkingDir: "{app}\Game\python_camera"
 Name: "{autoprograms}\Gamio\Camera settings (Notepad)"; Filename: "notepad.exe"; Parameters: """{app}\Game\python_camera\camera_config.json"""
 Name: "{autoprograms}\Gamio\Open Gamio data and logs folder"; Filename: "{localappdata}\Gamio"
+Name: "{autoprograms}\Gamio\Quit Gamio"; Filename: "{app}\Gamio\Gamio.exe"; Parameters: "--quit"; WorkingDir: "{app}\Gamio"
+Name: "{autoprograms}\Gamio\Settings (API key, email - Notepad)"; Filename: "notepad.exe"; Parameters: """{localappdata}\Gamio\.env"""
 Name: "{autoprograms}\Gamio\Uninstall Gamio"; Filename: "{uninstallexe}"
 
 [Run]
 Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing the Microsoft Visual C++ runtime..."; Flags: waituntilterminated skipifdoesntexist; Check: VCRedistNeeded
 Filename: "{app}\Gamio\Gamio.exe"; WorkingDir: "{app}\Gamio"; Description: "Start Gamio now"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM Gamio.exe /F"; Flags: runhidden; RunOnceId: "StopGamio"
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM mariadbd.exe /F"; Flags: runhidden; RunOnceId: "StopMariaDB"
 
 [Code]
 function VCRedistNeeded: Boolean;

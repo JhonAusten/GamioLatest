@@ -15,26 +15,24 @@
     "fps": 15,
     "width": 240,
     "jpeg_quality": 60,
-    "aspect": 0.75,
-    "focus_y": 0.35,
-    "mirror": false,
+    "aspect": 0.7,
+    "focus_y": 0.65,
+    "mirror": true,
     "upside_down": false
   },
+  "zone_padding": 0.2,
   "cameras": [
     {
       "camera_id": 1,
       "device_index": 0,
+      "width": 1280,
+      "height": 720,
+      "fourcc": "MJPG",
       "zones": {
-        "left": [0.0, 0.0, 0.5, 1.0],
-        "right": [0.5, 0.0, 1.0, 1.0]
-      }
-    },
-    {
-      "camera_id": 2,
-      "device_index": 1,
-      "zones": {
-        "left": [0.0, 0.0, 0.5, 1.0],
-        "right": [0.5, 0.0, 1.0, 1.0]
+        "C1_L": [0.75, 0.0, 1.00, 1.0],
+        "C1_R": [0.50, 0.0, 0.75, 1.0],
+        "C2_L": [0.25, 0.0, 0.50, 1.0],
+        "C2_R": [0.00, 0.0, 0.25, 1.0]
       }
     }
   ]

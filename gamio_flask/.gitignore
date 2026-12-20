@@ -1,5 +1,6 @@
 .env
 venv/
+installer/
 __pycache__/
 *.pyc
 uploads/*

@@ -1,0 +1,6 @@
+build_venv/
+installer/build/
+installer/output/
+installer/vendor/*
+!installer/vendor/README.txt
+*.bak

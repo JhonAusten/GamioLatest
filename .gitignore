@@ -8,3 +8,8 @@ installer/output/
 installer/vendor/*
 !installer/vendor/README.txt
 *.bak
+installer/build/
+installer/output/
+installer/vendor/*
+!installer/vendor/README.txt
+*.bak

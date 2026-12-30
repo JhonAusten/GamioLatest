@@ -1,15 +1,12 @@
 import os
-import sys
-from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Packaged (.exe): .env and uploads live next to the program so they survive between runs.
-# Normal run (python run.py): next to this file.
-if getattr(sys, "frozen", False):
-    BASE_DIR = Path(sys.executable).resolve().parent
-else:
-    BASE_DIR = Path(__file__).resolve().parent
+from paths import DATA_DIR
+
+# Installed: settings (.env) and uploads live in %LOCALAPPDATA%\Gamio, so updates never touch them.
+# Developer run: the project folder (or the folder in GAMIO_DATA_DIR).
+BASE_DIR = DATA_DIR
 load_dotenv(BASE_DIR / ".env")
 
 

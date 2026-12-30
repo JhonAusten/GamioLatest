@@ -24,7 +24,7 @@ a = Analysis(
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "pytest"],
+    excludes=["pytest"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(
@@ -33,7 +33,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="Gamio",
-    console=True,        # keep the window: it shows the address, the logs and any error
+    console=False,       # no black window; messages go to %LOCALAPPDATA%\Gamio\logs\gamio.log
     icon=None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="Gamio")

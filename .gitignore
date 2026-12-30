@@ -1,4 +1,13 @@
 build_venv/
+build/
+dist/
+.godot/
+__pycache__/
+*.pyc
+installer/output/
+installer/vendor/*
+!installer/vendor/README.txt
+*.bak
 installer/build/
 installer/output/
 installer/vendor/*

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from flask import Blueprint, current_app, flash, redirect, request, url_for
 
-from config import BASE_DIR
+from paths import APP_DIR
 from security import login_required
 
 bp = Blueprint("game", __name__)
@@ -160,7 +160,7 @@ def start_game():
     if _game_process is not None and _game_process.poll() is None:
         return "The game is still opening. Look for its window on this computer.", "info"
 
-    command, folder, error = resolve_game_command(current_app.config, BASE_DIR)
+    command, folder, error = resolve_game_command(current_app.config, APP_DIR)
     if error:
         return error, "error"
 

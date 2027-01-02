@@ -6,16 +6,10 @@ from flask import current_app
 
 from constants import DEFAULT_QUESTIONS_FALLBACK
 
-LEVEL_PROFILES = {
-    "Preschool": {
-        "audience": "preschool children (ages 3-5)",
-        "style": "Use very short, simple sentences and concrete everyday ideas. "
-                 "Keep every answer option to one to four words.",
-    },
-    "Elementary": {
-        "audience": "elementary school children (ages 6-12)",
-        "style": "Use simple, clear sentences and age-appropriate vocabulary. Keep answer options short.",
-    },
+PROFILE = {
+    "audience": "young learners from preschool to elementary",
+    "style": "Match the difficulty and vocabulary to the lesson content itself. "
+             "Use short, simple sentences and keep answer options short.",
 }
 
 
@@ -64,7 +58,7 @@ def generate_with_status(lesson_text, level_group, num_questions=15):
         print("[ai_quiz] skipped: no readable text. Using the fallback questions.")
         return DEFAULT_QUESTIONS_FALLBACK, "no readable text was found in the file (a scanned or image-only file cannot be read)"
 
-    profile = LEVEL_PROFILES.get(level_group, LEVEL_PROFILES["Elementary"])
+    profile = PROFILE
     prompt = f"""You are writing a quiz for {profile['audience']} based on the lesson content below.
 
 Create exactly {num_questions} multiple-choice questions. Each question must have

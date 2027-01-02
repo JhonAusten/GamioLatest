@@ -187,6 +187,7 @@ func finish_session(finished_normally: bool) -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_saved_game_path()))
 	if online:
 		_post_results(finished_normally)
+		GameApi.post_end()
 	session_completed.emit(finished_normally)
 
 ## Sends each student's accuracy to the dashboard. completed=false (session ended early)

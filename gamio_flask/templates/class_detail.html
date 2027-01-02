@@ -12,7 +12,7 @@
   <div class="dash-head" style="margin-bottom:18px;">
     <div class="dash-head-left">
       <h1 class="dash-title">{{ school_class.display_name }}</h1>
-      <div class="dash-subtitle">{{ school_class.level_group }} &middot; Add students, then start a game session for the whole class.</div>
+      <div class="dash-subtitle">{{ school_class.grade }} &middot; Add students, then start a game session for the whole class.</div>
     </div>
     <div class="dash-head-actions">
       <a class="btn btn-secondary dash-action-btn" href="{{ url_for('classes.classes') }}">&larr; All classes</a>
@@ -33,6 +33,18 @@
   </div>
 
   <div class="card sub-card form-sub-card">
+    <form method="post" action="{{ url_for('classes.import_students', class_id=school_class.id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_students_file">Import students from a file</label>
+      <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+        <input type="file" id="id_students_file" name="students_file" accept=".csv,.xlsx,.txt" class="dash-input" style="flex:1; min-width:240px;" required>
+        <button class="dash-btn-add" style="margin-top:0;" type="submit">Import</button>
+      </div>
+      <div class="muted" style="margin-top:10px;">CSV, Excel (.xlsx) or text file with one student name per row.</div>
+    </form>
+  </div>
+
+  <div class="card sub-card form-sub-card">
     <form method="post" action="{{ url_for('classes.start_session', class_id=school_class.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label style="display:block; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px;" for="id_quiz">Start a game session &mdash; choose a quiz</label>
@@ -41,7 +53,7 @@
           {% for q in quizzes %}
             <option value="{{ q.id }}">{{ q.title }}</option>
           {% else %}
-            <option value="" disabled selected>No published {{ school_class.level_group }} quizzes yet</option>
+            <option value="" disabled selected>No published quizzes yet</option>
           {% endfor %}
         </select>
         <select id="id_per_turn" name="questions_per_turn" class="dash-select" style="width:auto; min-width:230px;"
@@ -59,6 +71,10 @@
             <span class="session-code">{{ s.code }}</span>
             <button type="button" class="btn btn-secondary" onclick="copyCode(this, '{{ s.code }}')">Copy code</button>
             <span class="muted">{{ s.quiz_title }} &middot; {{ s.questions_per_turn }} per turn &middot; started {{ s.created_at|timesince }} ago</span>
+            <form method="post" action="{{ url_for('classes.end_session', class_id=school_class.id, session_id=s.id) }}" style="display:inline;" onsubmit="return confirm('End this session? It can no longer be joined.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-secondary" type="submit">End</button>
+            </form>
           </div>
         {% endfor %}
                 <div class="muted">Open the game. It finds this session by itself. Just press &ldquo;Join and start&rdquo;.</div>

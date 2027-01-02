@@ -120,6 +120,13 @@ def submit_finish(code):
                     (session_row["quiz_id"], student_id, score))
     return jsonify({"ok": True, "badges": student["badges"] + (1 if completed else 0)})
 
+@bp.route("/api/session/<code>/end/", methods=["POST"])
+def end_session(code):
+    """Soft delete: the game is over, so hide the session but keep its record."""
+    execute("UPDATE game_sessions SET is_active=0, ended_at=NOW() WHERE code=%s AND is_active=1",
+            (str(code).upper(),))
+    return jsonify({"ok": True})
+
 @bp.route("/api/latest-session/")
 def latest_session():
     """The game's main menu asks for the newest active session, so nobody types or pastes the code.

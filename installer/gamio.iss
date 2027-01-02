@@ -1,6 +1,6 @@
 ; Inno Setup 6.3 or newer.   Build with:  python installer\build_all.py   (it fills the "stage" folder first)
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef Stage
   #define Stage "build\stage"
@@ -61,6 +61,7 @@ Filename: "{app}\Gamio\Gamio.exe"; WorkingDir: "{app}\Gamio"; Description: "Star
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Gamio.exe /F"; Flags: runhidden; RunOnceId: "StopGamio"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM mariadbd.exe /F"; Flags: runhidden; RunOnceId: "StopMariaDB"
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM camera_bridge.exe /F"; Flags: runhidden; RunOnceId: "StopCamera"
 
 [Code]
 function VCRedistNeeded: Boolean;
@@ -78,6 +79,9 @@ begin
     if DirExists(ExpandConstant('{localappdata}\Gamio')) then
       if MsgBox('Do you also want to delete your Gamio data (quizzes, students, scores, settings)?' + #13#10 + #13#10 +
                 'Choose No to keep it for a later reinstall.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
         DelTree(ExpandConstant('{localappdata}\Gamio'), True, True, True);
+        DelTree(ExpandConstant('{userappdata}\Godot\app_userdata\Classroom Learning Game'), True, True, True);
+      end;
   end;
 end;

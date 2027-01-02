@@ -20,6 +20,12 @@ RUN A QUIZ
   5. Students stand in their places and raise a colored card:  Red = A,  Blue = B,  Green = C,  Yellow = D.
   Press Escape or Space in the game to pause (Resume / Skip question / End session).
 
+NEW IN 1.1
+  Import students: open a class, choose a CSV, Excel or text file, press Import.
+  Out of time: press Escape, then "Save and quit". To continue, type the SAME code
+  in the game. Do not press "Start session" again.
+  Old sessions: press "End" beside a session under Active sessions.
+
 CAMERA
   Plug in the webcam BEFORE starting the game, directly into the computer (not a shared hub).
   Place it so all four students and their cards are in view: the picture is split into four strips.

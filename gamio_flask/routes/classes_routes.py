@@ -1,3 +1,5 @@
+import csv
+import io
 import secrets
 import string
 
@@ -55,6 +57,90 @@ def remove_class(class_id):
         flash(f"{school_class['display_name']} removed.", "success")
     return redirect(url_for("classes.classes"))
 
+# ========================================================= import students
+def _names_from_file(filename, data):
+    """Student names from a .csv, .xlsx or .txt file: one student per row."""
+    ext = filename.lower().rsplit(".", 1)[-1]
+    if ext == "xlsx":
+        from openpyxl import load_workbook
+        sheet = load_workbook(io.BytesIO(data), read_only=True, data_only=True).active
+        rows = [["" if v is None else str(v) for v in row] for row in sheet.iter_rows(values_only=True)]
+    else:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = data.decode("cp1252", errors="replace")  # CSV saved by Excel with "ñ"
+        rows = list(csv.reader(io.StringIO(text))) if ext == "csv" else [[line] for line in text.splitlines()]
+    rows = [[" ".join(cell.split()) for cell in row] for row in rows]
+    rows = [row for row in rows if any(row)]
+    if not rows:
+        return []
+    header = [cell.lower() for cell in rows[0]]
+    if "first name" in header and "last name" in header:
+        first, last = header.index("first name"), header.index("last name")
+        return [f"{r[first]} {r[last]}".strip() for r in rows[1:] if len(r) > max(first, last)]
+    column = next((i for i, h in enumerate(header) if h in ("name", "student name", "full name")), None)
+    if column is not None:
+        rows = rows[1:]
+    column = column or 0
+    return [r[column] for r in rows if len(r) > column and r[column]]
+
+
+@bp.route("/classes/<int:class_id>/import-students/", methods=["POST"])
+@login_required
+def import_students(class_id):
+    school_class = _own_class(class_id)
+    if not school_class:
+        return redirect(url_for("classes.classes"))
+    back = redirect(url_for("classes.class_detail", class_id=class_id))
+
+    file = request.files.get("students_file")
+    if not file or not file.filename.lower().endswith((".csv", ".xlsx", ".txt")):
+        flash("Please choose a CSV, Excel (.xlsx) or text file.", "error")
+        return back
+    try:
+        names = _names_from_file(file.filename, file.read())
+    except Exception as exc:
+        print("[import] could not read the file:", exc)
+        flash("That file could not be read.", "error")
+        return back
+    if not names:
+        flash("No names were found in that file.", "error")
+        return back
+    if len(names) > 200:
+        flash("That file has more than 200 names. Please check that it is a class list.", "error")
+        return back
+
+    roster = query("SELECT name, color_name FROM students WHERE class_id=%s", (class_id,))
+    existing = {s["name"].casefold() for s in roster}
+    used = {s["color_name"] for s in roster}
+    added = skipped = 0
+    with transaction() as cur:
+        for name in names:
+            name = name[:120]
+            if name.casefold() in existing:
+                skipped += 1
+                continue
+            free = [c for c in COLOR_PALETTE if c[0] not in used]
+            color_name, color_hex = free[0] if free else COLOR_PALETTE[(len(roster) + added) % len(COLOR_PALETTE)]
+            cur.execute(
+                "INSERT INTO students (teacher_id, class_id, name, grade, gender, color_name, color_hex) "
+                "VALUES (%s, %s, %s, %s, '', %s, %s)",
+                (g.teacher["id"], class_id, name, school_class["grade"], color_name, color_hex))
+            existing.add(name.casefold())
+            used.add(color_name)
+            added += 1
+    flash(f"{added} student(s) added." + (f" {skipped} already in the list, skipped." if skipped else ""), "success")
+    return back
+
+
+@bp.route("/classes/<int:class_id>/sessions/<int:session_id>/end/", methods=["POST"])
+@login_required
+def end_session(class_id, session_id):
+    execute("UPDATE game_sessions SET is_active=0, ended_at=NOW() WHERE id=%s AND teacher_id=%s AND is_active=1",
+            (session_id, g.teacher["id"]))
+    flash("Session ended.", "success")
+    return redirect(url_for("classes.class_detail", class_id=class_id))
 
 # ============================================================ class detail
 @bp.route("/classes/<int:class_id>/", methods=["GET", "POST"])
@@ -88,8 +174,8 @@ def class_detail(class_id):
     quizzes = query(
         "SELECT id, title, level_group, "
         "(SELECT COUNT(*) FROM questions WHERE quiz_id=quizzes.id) AS question_count "
-        "FROM quizzes WHERE teacher_id=%s AND is_published=1 AND level_group=%s "
-        "ORDER BY created_at DESC", (g.teacher["id"], school_class["level_group"]))
+        "FROM quizzes WHERE teacher_id=%s AND is_published=1 "
+        "ORDER BY created_at DESC", (g.teacher["id"],))
 
     sessions = query(
         "SELECT DISTINCT gs.id, gs.code, gs.created_at, gs.questions_per_turn, q.title AS quiz_title "
@@ -131,10 +217,10 @@ def start_session(class_id):
     back = redirect(url_for("classes.class_detail", class_id=class_id))
 
     quiz = query(
-        "SELECT id FROM quizzes WHERE id=%s AND teacher_id=%s AND is_published=1 AND level_group=%s",
-        (request.form.get("quiz", 0), g.teacher["id"], school_class["level_group"]), one=True)
+        "SELECT id FROM quizzes WHERE id=%s AND teacher_id=%s AND is_published=1",
+        (request.form.get("quiz", 0), g.teacher["id"]), one=True)
     if not quiz:
-        flash("Choose a published quiz that matches this class's level.", "error")
+        flash("Choose a published quiz.", "error")
         return back
 
     students = query("SELECT id FROM students WHERE class_id=%s", (class_id,))

@@ -142,14 +142,6 @@
         <button type="button" class="file-chip-close" onclick="clearFileSelection()">&times;</button>
       </div>
 
-      <div class="field" style="margin-top:16px; margin-bottom:0; text-align:left;">
-        <label>Add this quiz to</label>
-        <select name="level_group">
-          {% for level in level_groups %}
-            <option value="{{ level }}">{{ level }}</option>
-          {% endfor %}
-        </select>
-      </div>
       <div class="filter-bar" style="margin:16px 0 0; text-align:left;">
         <div class="filter-field">
           <label for="id_num_questions">Number of questions</label>

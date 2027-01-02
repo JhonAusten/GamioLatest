@@ -68,7 +68,7 @@ def prune_mariadb(folder):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", default="1.0.0", help="version shown in the installer")
+    ap.add_argument("--version", default="1.1.0", help="version shown in the installer")
     ap.add_argument("--godot", default=os.environ.get("GODOT_EXE", ""), help="path to the Godot 4.7.1 executable (or set GODOT_EXE)")
     ap.add_argument("--iscc", default="", help="path to ISCC.exe (Inno Setup compiler); found automatically if installed normally")
     ap.add_argument("--mariadb", default=str(HERE / "vendor" / "mariadb"), help="folder with the portable MariaDB (bin\\mariadbd.exe ...)")

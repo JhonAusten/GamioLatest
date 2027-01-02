@@ -14,7 +14,7 @@
       <h1 class="dash-title" style="margin: 0; font-size: 24px; font-weight: 800;">Quizzes</h1>
     </div>
     <div class="dash-head-actions">
-      <a class="btn btn-primary" href="{{ url_for('main.export_all', **request.args.to_dict()) }}">&#11015; Export all quizzes (CSV)</a>
+      <a class="btn btn-primary" href="{{ url_for('main.export_all', **request.args.to_dict()) }}">&#11015; Export all quizzes (Excel)</a>
     </div>
   </div>
   {% set show_search = true %}
@@ -23,17 +23,7 @@
   <div class="quiz-sections-list">
     {% for section in sections %}
       <div class="quiz-section-item">
-        <form method="post" action="{{ request.full_path.rstrip('?') }}" style="margin: 0; display: inline-block;">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <input type="hidden" name="action" value="toggle">
-          <input type="hidden" name="level" value="{{ section.level }}">
-          <button class="quiz-pill-btn" type="submit">
-            <span>{{ section.level }} ({{ section.count }})</span>
-            <svg class="quiz-pill-arrow {% if section.is_open %}open{% endif %}" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 1L5 5L9 1" />
-            </svg>
-          </button>
-        </form>
+        <div class="quiz-pill-btn" style="display:inline-block; cursor:default;">{{ section.level }} ({{ section.count }})</div>
 
         {% if section.is_open %}
           <div class="quiz-table-card">

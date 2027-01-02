@@ -62,6 +62,13 @@ func post_answer(student_id: int, was_correct: bool) -> void:
 func post_finish(student_id: int, score: int, completed: bool) -> void:
 	_post("/api/session/%s/finish/" % session_code, {"student_id": student_id, "score": score, "completed": completed})
 
+## Tells the dashboard the game is over, after all the results have been sent.
+func post_end() -> void:
+	var path := "/api/session/%s/end/" % session_code
+	while pending > 0:
+		await get_tree().process_frame
+	_post(path, {})
+
 func _post(path: String, body: Dictionary) -> void:
 	pending += 1
 	var result := await request_json(path, HTTPClient.METHOD_POST, body)

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from flask import (Blueprint, Response, current_app, flash, g, redirect, render_template,
                    request, session, url_for)
+from openpyxl import Workbook
+from openpyxl.styles import Font
 
 import ai_quiz
 from constants import LEVEL_GROUPS, NUM_QUESTION_CHOICES, PASSING_SCORE, SECONDS_CHOICES
@@ -64,7 +66,7 @@ def dashboard():
 @login_required
 def upload_quiz():
     file = request.files.get("source_file")
-    level_group = request.form.get("level_group", "")
+    level_group = "All"   # quizzes are no longer split by level
 
     if not file or not file.filename:
         flash("Please choose a file to upload.", "error")
@@ -73,9 +75,6 @@ def upload_quiz():
     ext = Path(original).suffix.lower()
     if ext not in current_app.config["ALLOWED_UPLOADS"]:
         flash("Please upload a PDF, DOCX, or PPTX file.", "error")
-        return redirect(url_for("main.dashboard"))
-    if level_group not in LEVEL_GROUPS:
-        flash("Please choose which level this quiz is for.", "error")
         return redirect(url_for("main.dashboard"))
     num_questions = request.form.get("num_questions", 15, type=int)
     seconds = request.form.get("seconds", 15, type=int)
@@ -167,17 +166,19 @@ def _publish(quiz):
     execute("UPDATE quizzes SET is_published=1 WHERE id=%s", (quiz["id"],))
     if session.get("ready_quiz_id") == quiz["id"]:
         session.pop("ready_quiz_id", None)
-    accordion = session.get("quiz_accordion", {})
-    accordion[quiz["level_group"]] = True
-    session["quiz_accordion"] = accordion
-    flash(f"Quiz added to {quiz['level_group']} quizzes.", "success")
+    flash("Quiz published.", "success")
     return True
 
 
 def _save_quiz_settings(quiz):
     """Quiz name and category (Preschool / Elementary) from the edit form."""
     title = request.form.get("quiz_title", "").strip()
-    level = request.form.get("level_group", "")
+    if level in LEVEL_GROUPS and level != quiz["level_group"]:
+        execute("UPDATE quizzes SET level_group=%s WHERE id=%s", (level, quiz["id"]))
+        accordion = session.get("quiz_accordion", {})
+        accordion[level] = True
+        session["quiz_accordion"] = accordion
+        flash(f"Moved to {level} quizzes.", "success")
     if request.form.get("quiz_title") is not None and not title:
         flash("The quiz name can't be empty.", "error")
     elif title and len(title) > 150:
@@ -281,36 +282,25 @@ def delete_question(quiz_id, question_id):
 @bp.route("/quizzes/", methods=["GET", "POST"])
 @login_required
 def scoreboard():
-    accordion = session.get("quiz_accordion", {"Preschool": True})
-
-    if request.method == "POST" and request.form.get("action") == "toggle":
-        level = request.form.get("level")
-        if level in LEVEL_GROUPS:
-            accordion[level] = not accordion.get(level, False)
-            session["quiz_accordion"] = accordion
-        return redirect(url_for("main.scoreboard", **request.args.to_dict()))
-
     date_sql, date_args, date_from, date_to = date_filter("a.played_at")
     search = request.args.get("search", "").strip()
     search_sql = " AND q.title LIKE %s" if search else ""
     search_args = [f"%{search}%"] if search else []
 
-    sections = []
-    for level in LEVEL_GROUPS:
-        # drafts are listed too (marked "Draft") so leftovers can be found and deleted
-        rows = query(
-            "SELECT q.id, q.title, q.subject, q.is_published, q.created_at, COUNT(a.id) AS total_attempts, "
-            "AVG(a.score) AS avg_score, COALESCE(SUM(a.score < %s), 0) AS wrong_count, "
-            "(SELECT COUNT(*) FROM questions qs WHERE qs.quiz_id = q.id) AS question_count, "
-            "(SELECT COUNT(*) FROM game_sessions gs WHERE gs.quiz_id = q.id AND gs.is_active = 1) AS active_sessions "
-            "FROM quizzes q LEFT JOIN quiz_attempts a ON a.quiz_id = q.id" + date_sql + " "
-            "WHERE q.teacher_id=%s AND q.level_group=%s" + search_sql + " "
-            "GROUP BY q.id, q.title, q.subject, q.is_published, q.created_at ORDER BY q.created_at DESC, q.id DESC",
-            (PASSING_SCORE, *date_args, g.teacher["id"], level, *search_args))
-        for r in rows:
-            r["average_score"] = round_avg(r["avg_score"])
-            r["wrong_count"] = int(r["wrong_count"])
-        sections.append({"level": level, "rows": rows, "count": len(rows), "is_open": accordion.get(level, False)})
+    # drafts are listed too (marked "Draft") so leftovers can be found and deleted
+    rows = query(
+        "SELECT q.id, q.title, q.subject, q.is_published, q.created_at, COUNT(a.id) AS total_attempts, "
+        "AVG(a.score) AS avg_score, COALESCE(SUM(a.score < %s), 0) AS wrong_count, "
+        "(SELECT COUNT(*) FROM questions qs WHERE qs.quiz_id = q.id) AS question_count, "
+        "(SELECT COUNT(*) FROM game_sessions gs WHERE gs.quiz_id = q.id AND gs.is_active = 1) AS active_sessions "
+        "FROM quizzes q LEFT JOIN quiz_attempts a ON a.quiz_id = q.id" + date_sql + " "
+        "WHERE q.teacher_id=%s" + search_sql + " "
+        "GROUP BY q.id, q.title, q.subject, q.is_published, q.created_at ORDER BY q.created_at DESC, q.id DESC",
+        (PASSING_SCORE, *date_args, g.teacher["id"], *search_args))
+    for r in rows:
+        r["average_score"] = round_avg(r["avg_score"])
+        r["wrong_count"] = int(r["wrong_count"])
+    sections = [{"level": "All quizzes", "rows": rows, "count": len(rows), "is_open": True}]
     return render_template("scoreboard.html", sections=sections, date_from=date_from, date_to=date_to, search=search)
 
 
@@ -346,17 +336,29 @@ def _results_csv(quiz_id=None, filename="gamio-results"):
     sql += date_sql + " ORDER BY q.title, a.played_at DESC, s.name"
     rows = query(sql, args + date_args)
 
-    buf = io.StringIO()
-    buf.write("\ufeff")   # so Excel reads names with accents correctly
-    out = csv.writer(buf)
-    out.writerow(["Quiz", "Level", "Class", "Student", "Score (%)", "Result", "Date played"])
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Results"
+    ws.append(["Quiz", "Class", "Student", "Score (%)", "Result", "Date played"])
     for r in rows:
-        out.writerow([r["quiz"], r["level_group"], r["class_name"], r["student"], r["score"],
-                      "Great" if r["score"] >= PASSING_SCORE else "Needs Support",
-                      r["played_at"].strftime("%Y-%m-%d %H:%M")])
+        ws.append([r["quiz"], r["class_name"], r["student"], r["score"],
+                   "Great" if r["score"] >= PASSING_SCORE else "Needs Support",
+                   r["played_at"]])
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+    for col, width in zip("ABCDEF", (30, 20, 25, 11, 15, 18)):
+        ws.column_dimensions[col].width = width
+    for cell in ws["F"][1:]:
+        cell.number_format = "yyyy-mm-dd hh:mm"
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+
+    buf = io.BytesIO()
+    wb.save(buf)
     stamp = datetime.now().strftime("%Y-%m-%d")
-    return Response(buf.getvalue(), mimetype="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}-{stamp}.csv"'})
+    return Response(buf.getvalue(),
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}-{stamp}.xlsx"'})
 
 
 @bp.route("/quizzes/export/")

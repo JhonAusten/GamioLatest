@@ -1,9 +1,10 @@
 Flask>=3.0
 PyMySQL>=1.1
 python-dotenv>=1.0
-google-genai>=0.1
+google-genai>=1.51
 pypdf>=4.0
 python-docx>=1.1
 python-pptx>=0.6
+openpyxl>=3.1
 # Only needed if you use MySQL 8 instead of XAMPP's MariaDB (its default login plugin requires it):
 # cryptography

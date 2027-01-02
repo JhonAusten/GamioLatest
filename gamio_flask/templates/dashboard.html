@@ -142,14 +142,6 @@
         <button type="button" class="file-chip-close" onclick="clearFileSelection()">&times;</button>
       </div>
 
-      <div class="field" style="margin-top:16px; margin-bottom:0; text-align:left;">
-        <label>Add this quiz to</label>
-        <select name="level_group">
-          {% for level in level_groups %}
-            <option value="{{ level }}">{{ level }}</option>
-          {% endfor %}
-        </select>
-      </div>
       <div class="filter-bar" style="margin:16px 0 0; text-align:left;">
         <div class="filter-field">
           <label for="id_num_questions">Number of questions</label>
@@ -177,6 +169,14 @@
     </form>
   </div>
 </div>
+
+<div class="overlay" id="loadingOverlay" style="display:none;">
+  <div class="card modal" style="text-align:center;">
+    <div class="spinner"></div>
+    <h3>Generating your quiz...</h3>
+    <div class="sub">Please keep this page open.<br><span id="genTimer">0</span> seconds</div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -198,7 +198,16 @@
     document.getElementById('generateBtn').disabled = true;
     document.getElementById('generateBtn').textContent = 'Generating...';
     document.getElementById('genNote').style.display = 'block';
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    var seconds = 0;
+    setInterval(function () {
+      document.getElementById('genTimer').textContent = ++seconds;
+    }, 1000);
     return true;
   }
+  // If the teacher comes back with the Back button, reload so the spinner isn't stuck.
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) location.reload();
+  });
 </script>
 {% endblock %}

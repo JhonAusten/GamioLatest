@@ -6,16 +6,10 @@ from flask import current_app
 
 from constants import DEFAULT_QUESTIONS_FALLBACK
 
-LEVEL_PROFILES = {
-    "Preschool": {
-        "audience": "preschool children (ages 3-5)",
-        "style": "Use very short, simple sentences and concrete everyday ideas. "
-                 "Keep every answer option to one to four words.",
-    },
-    "Elementary": {
-        "audience": "elementary school children (ages 6-12)",
-        "style": "Use simple, clear sentences and age-appropriate vocabulary. Keep answer options short.",
-    },
+PROFILE = {
+    "audience": "young learners from preschool to elementary",
+    "style": "Match the difficulty and vocabulary to the lesson content itself. "
+             "Use short, simple sentences and keep answer options short.",
 }
 
 
@@ -64,7 +58,7 @@ def generate_with_status(lesson_text, level_group, num_questions=15):
         print("[ai_quiz] skipped: no readable text. Using the fallback questions.")
         return DEFAULT_QUESTIONS_FALLBACK, "no readable text was found in the file (a scanned or image-only file cannot be read)"
 
-    profile = LEVEL_PROFILES.get(level_group, LEVEL_PROFILES["Elementary"])
+    profile = PROFILE
     prompt = f"""You are writing a quiz for {profile['audience']} based on the lesson content below.
 
 Create exactly {num_questions} multiple-choice questions. Each question must have
@@ -85,11 +79,22 @@ Lesson content:
 """
     try:
         from google import genai
+        from google.genai import types
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(model=current_app.config["GEMINI_MODEL"], contents=prompt)
+        response = client.models.generate_content(
+            model=current_app.config["GEMINI_MODEL"], contents=prompt,
+            config=types.GenerateContentConfig(
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
+                response_mime_type="application/json"))
         raw = response.text.strip()
         raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        questions = [q for q in json.loads(raw).get("questions", []) if _valid(q)]
+        data = json.loads(raw)
+        # Gemini may wrap the answer in a list, or send the list of questions by itself
+        if isinstance(data, list) and data and isinstance(data[0], dict) and "questions" in data[0]:
+            data = data[0]
+        if isinstance(data, dict):
+            data = data.get("questions", [])
+        questions = [q for q in data if isinstance(q, dict) and _valid(q)]
         if not questions:
             print("[ai_quiz] Gemini answered, but no usable questions. Using the fallback questions.")
             return DEFAULT_QUESTIONS_FALLBACK, "Gemini answered, but not in a usable format"

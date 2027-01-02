@@ -53,6 +53,8 @@ func _ready() -> void:
 		print("Developer keys: press A, B, C or D to answer for the next student, R for random answers.")
 	if not SessionManager.start_session():
 		question_label.text = SessionManager.last_error
+	for student_id in AnswerManager.submitted_answers:   # restored from a saved game
+		_on_student_answered(student_id, "", false)
 
 func _exit_tree() -> void:
 	for pair in [
@@ -142,6 +144,7 @@ func _build_ui() -> void:
 	pause_menu.resume_pressed.connect(_resume)
 	pause_menu.skip_pressed.connect(_on_skip)
 	pause_menu.end_confirmed.connect(_on_end)
+	pause_menu.save_pressed.connect(_on_save_and_quit)
 
 func _make_choice(letter: String) -> PanelContainer:
 	var color: Color = UI.ANSWER_COLORS[letter]
@@ -396,6 +399,15 @@ func _on_end() -> void:
 	pause_menu.close()
 	SessionManager.end_session()
 
+func _on_save_and_quit() -> void:
+	if SessionManager.save_and_quit():
+		phase = Phase.IDLE
+		SessionManager.paused = false
+		get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+	elif SessionManager.session_active:
+		pause_menu.reason_label.text = "Could not save the game."
+		pause_menu.reason_label.visible = true
+		
 ## If the real camera program stops mid-session, pause instead of marking students wrong.
 func _on_camera_connection_changed(is_connected: bool) -> void:
 	if is_connected:

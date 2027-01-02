@@ -185,12 +185,6 @@ def _save_quiz_settings(quiz):
         flash("The quiz name is too long (150 characters at most).", "error")
     elif title and title != quiz["title"]:
         execute("UPDATE quizzes SET title=%s WHERE id=%s", (title, quiz["id"]))
-    if level in LEVEL_GROUPS and level != quiz["level_group"]:
-        execute("UPDATE quizzes SET level_group=%s WHERE id=%s", (level, quiz["id"]))
-        accordion = session.get("quiz_accordion", {})
-        accordion[level] = True
-        session["quiz_accordion"] = accordion
-        flash(f"Moved to {level} quizzes.", "success")
     seconds = request.form.get("seconds_per_question", type=int)
     if seconds in SECONDS_CHOICES and seconds != quiz["seconds_per_question"]:
         execute("UPDATE quizzes SET seconds_per_question=%s WHERE id=%s", (seconds, quiz["id"]))

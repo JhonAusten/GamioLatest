@@ -23,7 +23,7 @@ import time
 
 from tracker import ZoneTracker
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
 ZONE_IDS = ["C1_L", "C1_R", "C2_L", "C2_R"]
 PREVIEW_PORT = 9998   # live pictures of each zone go here (the answers still go to udp_port)
 

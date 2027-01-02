@@ -119,6 +119,7 @@ func find_bridge_script() -> String:
 	var project_dir := ProjectSettings.globalize_path("res://")
 	var exe_dir := OS.get_executable_path().get_base_dir()
 	var candidates := [
+		exe_dir.path_join("python_camera/camera_bridge.exe"),
 		project_dir.path_join("../python_camera/camera_bridge.py").simplify_path(),   # running from the editor
 		exe_dir.path_join("python_camera/camera_bridge.py"),                          # exported game
 		exe_dir.path_join("../python_camera/camera_bridge.py").simplify_path(),
@@ -148,10 +149,14 @@ func launch_bridge(simulate: bool = false) -> String:
 	var script := find_bridge_script()
 	if script == "":
 		return "Could not find python_camera/camera_bridge.py next to the game."
-	var args := [script, "--parent-pid", str(OS.get_process_id())]
+	var program := script
+	var args := ["--parent-pid", str(OS.get_process_id())]
+	if not script.ends_with(".exe"):   # a .py file needs Python to run it
+		program = find_python(script)
+		args.push_front(script)
 	if simulate:
 		args.append("--simulate")
-	bridge_pid = OS.create_process(find_python(script), args)
+	bridge_pid = OS.create_process(program, args)
 	if bridge_pid <= 0:
 		bridge_pid = -1
 		return "Could not start Python. Is it installed (and is the python_camera .venv set up)?"

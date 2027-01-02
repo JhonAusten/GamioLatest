@@ -7,6 +7,8 @@ signal round_completed
 signal session_completed(finished_normally: bool)
 
 const RESULTS_DIR := "user://results"
+const PAUSED_DIR := "user://paused"
+var menu_note := ""            # shown on the main menu after "Save and quit"
 
 var groups: Array = []
 var current_group := 0
@@ -72,7 +74,7 @@ func join_online(code: String, server_url: String) -> String:
 	subject = str(result.get("theme", "Quiz"))
 	var settings: Dictionary = result.get("settings", {})
 	answer_seconds = clampf(float(settings.get("answer_seconds", 15)), 5.0, 120.0)
-	questions_per_turn = clampi(int(settings.get("questions_per_turn", 1)), 1, 10)
+	questions_per_turn = clampi(int(settings.get("questions_per_turn", 1)), 1, 100)
 	online = true
 	session_code = code
 	GameApi.session_code = code
@@ -103,7 +105,13 @@ func start_session() -> bool:
 	skipped.clear()
 	paused = false
 	session_active = true
+	var saved := _load_saved_game()
+	if not saved.is_empty():
+		_apply_saved_game(saved)
 	start_round()
+	var answers: Dictionary = saved.get("answers", {})
+	for key in answers:   # these students already answered the interrupted question
+		AnswerManager.submitted_answers[int(key)] = answers[key]
 	return true
 
 func start_round() -> void:
@@ -175,6 +183,8 @@ func finish_session(finished_normally: bool) -> void:
 	accepting_answers = false
 	CameraManager.shutdown_cameras()   # the quiz is over: the cameras go off by themselves
 	last_saved_path = save_results(finished_normally)
+	if online and FileAccess.file_exists(_saved_game_path()):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_saved_game_path()))
 	if online:
 		_post_results(finished_normally)
 	session_completed.emit(finished_normally)
@@ -216,3 +226,102 @@ func save_results(finished_normally: bool) -> String:
 		return ""
 	file.store_string(JSON.stringify(data, "  "))
 	return path
+
+# ------------------------------------------------------------ save and quit
+func _saved_game_path() -> String:
+	return "%s/%s.json" % [PAUSED_DIR, session_code]
+
+## Saves the game so the same session code can continue it later. Returns true when saved.
+func save_and_quit() -> bool:
+	if not session_active or not online:
+		return false
+	# If the answer is already being shown, that turn is over: move on before saving.
+	if round_in_progress and AnswerManager._finalized:
+		round_in_progress = false
+		_advance()
+		if current_question >= total_questions:
+			finish_session(true)
+			return false
+	var interrupted := round_in_progress
+
+	var roster: Array = []
+	var turn_status: Array = []
+	var waiting: Array = []
+	var cut_off: Array = []
+	for g in groups.size():
+		for student in groups[g]:
+			roster.append(student["id"])
+			var s: Dictionary = ScoreManager.scores[student["id"]]
+			var status := "no turn yet"
+			if g == current_group and (interrupted or current_question > block_start):
+				status = "interrupted"
+				cut_off.append(student["name"])
+			elif s["correct"] + s["incorrect"] + s["no_response"] > 0:
+				status = "had a turn"
+			else:
+				waiting.append(student["name"])
+			turn_status.append({"name": student["name"], "status": status})
+
+	var data := {
+		"session_code": session_code,
+		"session_id": session_id,
+		"saved_at": Time.get_datetime_string_from_system(),
+		"total_questions": total_questions,
+		"roster": roster,
+		"current_group": current_group,
+		"current_question": current_question,
+		"block_start": block_start,
+		"skipped": skipped.keys(),
+		"scores": ScoreManager.scores,
+		"answers": AnswerManager.submitted_answers if interrupted else {},
+		"turn_status": turn_status,
+	}
+	var text := JSON.stringify(data, "  ")
+	for dir in [PAUSED_DIR, RESULTS_DIR]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var file := FileAccess.open(_saved_game_path(), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
+	file.close()
+	var record := FileAccess.open("%s/%s_paused.json" % [RESULTS_DIR, session_id], FileAccess.WRITE)
+	if record != null:   # a copy that stays after the game is finished
+		record.store_string(text)
+
+	session_active = false
+	round_in_progress = false
+	accepting_answers = false
+	CameraManager.shutdown_cameras()
+	menu_note = "Game saved. To continue, join with code %s.\nTurn interrupted: %s\nNo turn yet: %s" % [
+		session_code,
+		", ".join(cut_off) if not cut_off.is_empty() else "none",
+		", ".join(waiting) if not waiting.is_empty() else "none"]
+	return true
+
+## The saved game for this code, or {} if there is none or the class or quiz has changed.
+func _load_saved_game() -> Dictionary:
+	if not online or not FileAccess.file_exists(_saved_game_path()):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(_saved_game_path()))
+	if typeof(data) != TYPE_DICTIONARY or int(data.get("total_questions", -1)) != total_questions:
+		return {}
+	var ids: Array = []
+	for group in groups:
+		for student in group:
+			ids.append(int(student["id"]))
+	var saved_ids: Array = []
+	for id in data.get("roster", []):
+		saved_ids.append(int(id))
+	return data if ids == saved_ids else {}
+
+func _apply_saved_game(data: Dictionary) -> void:
+	session_id = str(data["session_id"])
+	current_group = int(data["current_group"])
+	current_question = int(data["current_question"])
+	block_start = int(data["block_start"])
+	for q in data["skipped"]:
+		skipped[int(q)] = true
+	for key in data["scores"]:
+		var stats: Dictionary = ScoreManager.scores[int(key)]
+		for field in ["score", "correct", "incorrect", "no_response", "answered"]:
+			stats[field] = int(data["scores"][key][field])

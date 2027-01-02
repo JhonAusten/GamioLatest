@@ -86,7 +86,9 @@ def class_detail(class_id):
             return redirect(url_for("classes.class_detail", class_id=class_id))
 
     quizzes = query(
-        "SELECT id, title, level_group FROM quizzes WHERE teacher_id=%s AND is_published=1 AND level_group=%s "
+        "SELECT id, title, level_group, "
+        "(SELECT COUNT(*) FROM questions WHERE quiz_id=quizzes.id) AS question_count "
+        "FROM quizzes WHERE teacher_id=%s AND is_published=1 AND level_group=%s "
         "ORDER BY created_at DESC", (g.teacher["id"], school_class["level_group"]))
 
     sessions = query(
@@ -141,7 +143,8 @@ def start_session(class_id):
         return back
 
     per_turn = request.form.get("questions_per_turn", 1, type=int)
-    if per_turn not in PER_TURN_CHOICES:
+    total = query("SELECT COUNT(*) AS n FROM questions WHERE quiz_id=%s", (quiz["id"],), one=True)["n"]
+    if not 1 <= per_turn <= total:
         per_turn = 1
 
     for _ in range(10):  # retry in the unlikely event of a code collision

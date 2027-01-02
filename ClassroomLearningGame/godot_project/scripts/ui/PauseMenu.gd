@@ -7,12 +7,14 @@ const UI = preload("res://scripts/ui/UI.gd")
 signal resume_pressed
 signal skip_pressed
 signal end_confirmed
+signal save_pressed
 
 var info_label: Label
 var reason_label: Label
 var main_buttons: VBoxContainer
 var confirm_box: VBoxContainer
 var resume_button: Button
+var save_button: Button
 
 func _init() -> void:
 	visible = false
@@ -57,6 +59,9 @@ func _ready() -> void:
 	var skip_button := UI.button("Skip question", false, Vector2(0, 48))
 	skip_button.pressed.connect(func(): skip_pressed.emit())
 	main_buttons.add_child(skip_button)
+	save_button = UI.button("Save and quit", false, Vector2(0, 48))
+	save_button.pressed.connect(func(): save_pressed.emit())
+	main_buttons.add_child(save_button)
 	var end_button := UI.button("End session", false, Vector2(0, 48))
 	end_button.add_theme_color_override("font_color", UI.RED)
 	end_button.add_theme_color_override("font_hover_color", UI.RED)
@@ -81,6 +86,7 @@ func _ready() -> void:
 
 func open(info_text: String, reason: String = "") -> void:
 	info_label.text = info_text
+	save_button.visible = SessionManager.online
 	reason_label.text = reason
 	reason_label.visible = reason != ""
 	_show_main()

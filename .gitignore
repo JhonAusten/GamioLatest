@@ -1,9 +1,20 @@
+# Python environments and cache
+.venv/
+venv/
 build_venv/
-build/
-dist/
-.godot/
 __pycache__/
 *.pyc
+
+# Secrets and local run files
+.env
+logs/
+quit.flag
+
+# Godot and build output
+.godot/
+build/
+dist/
+installer/build/
 installer/output/
 installer/vendor/*
 !installer/vendor/README.txt

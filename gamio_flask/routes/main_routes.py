@@ -6,6 +6,8 @@ from pathlib import Path
 
 from flask import (Blueprint, Response, current_app, flash, g, redirect, render_template,
                    request, session, url_for)
+from openpyxl import Workbook
+from openpyxl.styles import Font
 
 import ai_quiz
 from constants import LEVEL_GROUPS, NUM_QUESTION_CHOICES, PASSING_SCORE, SECONDS_CHOICES
@@ -346,17 +348,29 @@ def _results_csv(quiz_id=None, filename="gamio-results"):
     sql += date_sql + " ORDER BY q.title, a.played_at DESC, s.name"
     rows = query(sql, args + date_args)
 
-    buf = io.StringIO()
-    buf.write("\ufeff")   # so Excel reads names with accents correctly
-    out = csv.writer(buf)
-    out.writerow(["Quiz", "Level", "Class", "Student", "Score (%)", "Result", "Date played"])
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Results"
+    ws.append(["Quiz", "Level", "Class", "Student", "Score (%)", "Result", "Date played"])
     for r in rows:
-        out.writerow([r["quiz"], r["level_group"], r["class_name"], r["student"], r["score"],
-                      "Great" if r["score"] >= PASSING_SCORE else "Needs Support",
-                      r["played_at"].strftime("%Y-%m-%d %H:%M")])
+        ws.append([r["quiz"], r["level_group"], r["class_name"], r["student"], r["score"],
+                   "Great" if r["score"] >= PASSING_SCORE else "Needs Support",
+                   r["played_at"]])
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+    for col, width in zip("ABCDEFG", (30, 14, 20, 25, 11, 15, 18)):
+        ws.column_dimensions[col].width = width
+    for cell in ws["G"][1:]:
+        cell.number_format = "yyyy-mm-dd hh:mm"
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+
+    buf = io.BytesIO()
+    wb.save(buf)
     stamp = datetime.now().strftime("%Y-%m-%d")
-    return Response(buf.getvalue(), mimetype="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}-{stamp}.csv"'})
+    return Response(buf.getvalue(),
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}-{stamp}.xlsx"'})
 
 
 @bp.route("/quizzes/export/")

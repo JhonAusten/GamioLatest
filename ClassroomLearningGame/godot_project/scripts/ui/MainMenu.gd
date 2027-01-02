@@ -68,6 +68,11 @@ func _ready() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.visible = false
 	online_col.add_child(status_label)
+	if SessionManager.menu_note != "":
+		var note := UI.label(SessionManager.menu_note, 15, UI.GREEN, true)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		online_col.add_child(note)
+		SessionManager.menu_note = ""
 
 	# ---- offline practice: developer tool, hidden in an exported game
 	if UI.is_dev_build():

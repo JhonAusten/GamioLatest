@@ -14,7 +14,7 @@
       <h1 class="dash-title" style="margin: 0; font-size: 24px; font-weight: 800;">Quizzes</h1>
     </div>
     <div class="dash-head-actions">
-      <a class="btn btn-primary" href="{{ url_for('main.export_all', **request.args.to_dict()) }}">&#11015; Export all quizzes (CSV)</a>
+      <a class="btn btn-primary" href="{{ url_for('main.export_all', **request.args.to_dict()) }}">&#11015; Export all quizzes (Excel)</a>
     </div>
   </div>
   {% set show_search = true %}

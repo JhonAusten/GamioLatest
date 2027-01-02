@@ -85,11 +85,22 @@ Lesson content:
 """
     try:
         from google import genai
+        from google.genai import types
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(model=current_app.config["GEMINI_MODEL"], contents=prompt)
+        response = client.models.generate_content(
+            model=current_app.config["GEMINI_MODEL"], contents=prompt,
+            config=types.GenerateContentConfig(
+                thinking_config=types.ThinkingConfig(thinking_level="low"),
+                response_mime_type="application/json"))
         raw = response.text.strip()
         raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-        questions = [q for q in json.loads(raw).get("questions", []) if _valid(q)]
+        data = json.loads(raw)
+        # Gemini may wrap the answer in a list, or send the list of questions by itself
+        if isinstance(data, list) and data and isinstance(data[0], dict) and "questions" in data[0]:
+            data = data[0]
+        if isinstance(data, dict):
+            data = data.get("questions", [])
+        questions = [q for q in data if isinstance(q, dict) and _valid(q)]
         if not questions:
             print("[ai_quiz] Gemini answered, but no usable questions. Using the fallback questions.")
             return DEFAULT_QUESTIONS_FALLBACK, "Gemini answered, but not in a usable format"
